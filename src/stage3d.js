@@ -251,7 +251,7 @@ function makeStage3D(T) {
       this.shade = new T.Mesh(new T.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: 0.18, color: '#1d2558' })); this.shade.position.y = 0.004; this.shade.receiveShadow = true; s.add(this.shade);
       this.world = new T.Group(); s.add(this.world); this.bits = new T.Group(); s.add(this.bits); this.marks = new T.Group(); s.add(this.marks);
       this.robot = new Robot(); s.add(this.robot.root);
-      this.view = { az: 0.62, el: 0.52, dist: 8, target: new T.Vector3(), daz: 0, del: 0 }; this.want = null; this.gates = []; this.erasers = []; this.quake = 0;
+      this.view = { az: 0.62, el: 0.52, dist: 8, target: new T.Vector3(), daz: 0, del: 0 }; this.want = null; this.gates = []; this.erasers = []; this.moving = []; this.quake = 0;
       this.theme(); this.drag();
       new ResizeObserver(() => this.resize()).observe(this.el);
       document.fonts?.ready.then(() => { if (this.levels) this.build(); });
@@ -280,35 +280,48 @@ function makeStage3D(T) {
       if (mode === 'road') this.frameOn('level', at, true); else this.frameOn(mode, at, true);
     }
     build() {
-      const old = [...this.world.children]; this.world.clear(); old.forEach(o => o.traverse(m => { if (m.isMesh) m.geometry.dispose(); })); this.gates = []; this.erasers = [];
+      const old = [...this.world.children]; this.world.clear(); old.forEach(o => o.traverse(m => { if (m.isMesh) m.geometry.dispose(); })); this.gates = []; this.erasers = []; this.moving = [];
       this.layout(); this.levels.forEach((l, i) => { if (i) { const q = this.levels[i - 1]; this.tile(q.offset.x + q.end.x + 1, q.offset.z + q.end.z); } this.level(l); });
       this.robot.dress(this.got, this.colors);
     }
-    tile(x, z, color = this.colors.road) { return solid(once('tile', () => slab(roundRect(0.9, 0.9, 0.13), 0.05, 0.012).rotateX(-Math.PI / 2)).clone(), color, { at: [x, 0.026, z], fat: 0.007, shadow: false, to: this.world }); }
+    tile(x, z, color = this.colors.road) { return solid(once('tile', () => slab(roundRect(0.9, 0.9, 0.13), 0.05, 0.012).rotateX(-Math.PI / 2)), color, { at: [x, 0.026, z], fat: 0.007, shadow: false, to: this.world }); }
     level(l) {
       const g = this.world, { x: ox, z: oz } = l.offset, box3 = l.box = new T.Box3();
       l.map.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === ' ') return;
-        const X = x + ox, Z = z + oz; box3.expandByPoint(new T.Vector3(X - 0.5, 0, Z - 0.5)); box3.expandByPoint(new T.Vector3(X + 0.5, 1.5, Z + 0.5));
+        const X = x + ox, Z = z + oz, near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => /[^ ltX]/.test((l.map[z + b] || '')[x + a] || ' ')); box3.expandByPoint(new T.Vector3(X - 0.5, 0, Z - 0.5)); box3.expandByPoint(new T.Vector3(X + 0.5, 1.5, Z + 0.5));
         if (c === '=') { let n = 1; while (row[x - n] === '=') n++; this.ruler(X, Z, n); return; }
+        if (c === 'X') { this.brick(X, Z); return; }
+        if (c === 'l') { this.lamp(l, X, Z, near[0] || [0, 1]); return; }
+        if (c === 't') { this.thing(l, X, Z, (l.things || [])[l.kit.things.size]); return; }
         this.tile(X, Z);
+        if (c === 'o') this.roadPin(l, X, Z, near.some(n => n[0]));
+        if (c === 'L') this.trafficLight(l, X, Z);
+        if (c === 'A') this.arrowSign(X, Z, l.arrow === 'right' ? 1 : -1);
         if (c === 'S') solid(new T.TorusGeometry(0.3, 0.016, 8, 40).rotateX(Math.PI / 2), this.colors.pen, { at: [X, 0.055, Z], fat: 0, shadow: false, to: g });
         if (c === 'F' || c === 'E') this.flag(X, Z);
         if (c === '#') this.eraser(X, Z);
         if (c === 'p') this.pin(X, Z - 0.62);
         if (c === 'G') this.gate(X, Z);
       }));
-      const lo = { x: box3.min.x, z: box3.min.z }, hi = { x: box3.max.x, z: box3.max.z }, mid = (lo.x + hi.x) / 2;
+      const lo = { x: box3.min.x, z: box3.min.z }, hi = { x: box3.max.x, z: box3.max.z }, mid = (lo.x + hi.x) / 2, sx = l.start.x + ox, sz = l.start.z + oz;
+      if (l.maze) l.eye = { az: 0.36, el: 0.98 };
+      if (l.signal) { this.tower(l, sx + 2.3, sz - 1.5); box3.expandByPoint(new T.Vector3(sx + 2.3, 2.6, sz - 1.7)); }
+      if (l.book) this.logbook(l, l.book === 'road' ? [mid, lo.z - 0.75] : [sx + 1.85, sz - 0.75]);
+      if (l.screen) this.bigScreen(l, sx + 0.85, sz - 0.3);
+      if (l.sill) this.window(l, l.end.x + ox, l.end.z + oz);
+      const clear = !(l.book || l.screen || l.sill || l.signal);
       if (l.river) this.river(l);
       if (l.props === 'case') this.pencilCase(l.start.x + ox, l.start.z + oz);
-      if (l.name && this.notes) this.note(l.name, lo.x + 0.9, lo.z - 0.75);
-      this.pencil(mid + 0.5, lo.z - (l.river ? 4.2 : 1.9), 0.1, COLORS.red, 3); this.pencil(hi.x + (l.next ? 0.2 : 1.1), hi.z + 1.5, -0.45, COLORS.green, 2.4); if (!l.river) this.sharpener(lo.x - 0.4, hi.z + 1.1);
+      if (l.name && this.notes) this.note(l.name, ...(l.sill ? [sx - 1.95, sz - 0.75] : [lo.x + 0.9, lo.z - 0.75]));
+      if (l.screen) return;
+      if (clear) this.pencil(mid + 0.5, lo.z - (l.river ? 4.2 : 1.9), 0.1, COLORS.red, 3); this.pencil(hi.x + (l.next ? 0.2 : 1.1), hi.z + 1.5, -0.45, COLORS.green, 2.4); if (!l.river) this.sharpener(lo.x - 0.4, hi.z + 1.1);
       this.clip(mid - 0.6, hi.z + 0.95, 0.5);
     }
     flag(X, Z) {
       const g = this.world, x = X + 0.33, z = Z - 0.33;
       solid(new T.CylinderGeometry(0.018, 0.018, 0.95, 10), '#8f9fce', { at: [x, 0.5, z], fat: 0.007, to: g });
-      const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.13); s.lineTo(0, 0.27); s.lineTo(0, 0); const f = solid(slab(s, 0.02, 0.004), COLORS.red, { at: [x + 0.01, 0.68, z], rot: [0, -0.25, 0], fat: 0.008, to: g }); f.userData.wave = 1;
+      const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.13); s.lineTo(0, 0.27); s.lineTo(0, 0); const f = solid(slab(s, 0.02, 0.004), COLORS.red, { at: [x + 0.01, 0.68, z], rot: [0, -0.25, 0], fat: 0.008, to: g }); this.moving.push(t => { f.rotation.y = -0.25 + Math.sin(t * 3) * 0.14; });
       solid(new T.SphereGeometry(0.038, 14, 10), COLORS.yellow, { at: [x, 0.99, z], fat: 0.007, to: g });
     }
     eraser(X, Z) {
@@ -316,7 +329,124 @@ function makeStage3D(T) {
       solid(box(0.66, 0.36, 0.44, 0.06), COLORS.rubber, { to: q }); solid(box(0.4, 0.385, 0.465, 0.03), '#4a7df0', { at: [0.1, 0, 0], to: q }); solid(box(0.05, 0.392, 0.472, 0.02), '#ffffff', { at: [-0.02, 0, 0], fat: 0, to: q });
       this.erasers.push({ x: X, z: Z, q });
     }
-    pin(x, z) { const g = this.world; solid(new T.CylinderGeometry(0.012, 0.004, 0.3, 8), '#8f9fce', { at: [x, 0.15, z], fat: 0.005, to: g }); solid(new T.CylinderGeometry(0.075, 0.1, 0.16, 18), COLORS.red, { at: [x, 0.38, z], to: g }); solid(new T.CylinderGeometry(0.12, 0.12, 0.035, 20), COLORS.red, { at: [x, 0.47, z], to: g }); }
+    pin(x, z, color = COLORS.red) { const g = new T.Group(); g.position.set(x, 0, z); this.world.add(g); solid(new T.CylinderGeometry(0.012, 0.004, 0.3, 8), '#8f9fce', { at: [0, 0.15, 0], fat: 0.005, to: g }); solid(new T.CylinderGeometry(0.075, 0.1, 0.16, 18), color, { at: [0, 0.38, 0], to: g }); solid(new T.CylinderGeometry(0.12, 0.12, 0.035, 20), color, { at: [0, 0.47, 0], to: g }); return g; }
+
+    // ----- chapters 4 to 10: lights, pins, lamps, the radio tower, the logbook, the screen, the maze, the window -----
+    // A soft light that always looks at you
+    glow(size, color, to, at) {
+      const m = new T.Sprite(once('glow' + color, () => new T.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, map: words((c, W) => { const g = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, color); g.addColorStop(0.4, color + '88'); g.addColorStop(1, color + '00'); c.fillStyle = g; c.fillRect(0, 0, W, W); }, 128, 128) })));
+      m.scale.setScalar(size); m.position.set(...at); m.visible = false; to.add(m); return m;
+    }
+    // A number or a word in the air
+    sign(text, high = 0.5) {
+      const wide = Math.max(1, String(text).length * 0.62), map = once('sign' + text, () => words((c, W, H) => { c.font = '800 150px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 34; c.strokeStyle = '#ffffff'; c.strokeText(text, W / 2, H * 0.7); c.lineWidth = 14; c.strokeStyle = '#1d2558'; c.strokeText(text, W / 2, H * 0.7); c.fillStyle = '#ffe04a'; c.fillText(text, W / 2, H * 0.7); }, Math.round(220 * wide), 220));
+      const m = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, fog: false })); m.renderOrder = 5; m.scale.set(high * wide, high, 1); return m;
+    }
+    pop(text, x, y, z) { const m = this.sign(text), w = m.scale.x / m.scale.y; this.s.add(m); this.tween(720, (e, k) => { const h = 0.52 * (k < 0.3 ? boing(k / 0.3) : k > 0.8 ? (1 - k) * 5 : 1); m.position.set(x, y + 0.45 * e, z); m.scale.set(h * w, h, 1); if (k === 1) this.s.remove(m); }); }
+    trafficLight(l, X, Z) {
+      const q = new T.Group(); q.position.set(X, 0, Z - 0.7); q.rotation.y = 0.3; this.world.add(q);
+      solid(new T.CylinderGeometry(0.07, 0.07, 1, 18), '#ffffff', { at: [0, 0.5, 0], to: q }); solid(new T.CylinderGeometry(0.082, 0.082, 0.3, 18), COLORS.purple, { at: [0, 0.15, 0], to: q }); solid(box(0.5, 0.94, 0.26, 0.09), '#36418f', { at: [0, 1.42, 0], to: q });
+      const lamp = (y, c, dim) => ({ m: solid(new T.SphereGeometry(0.17, 24, 18), dim, { at: [0, 1.42 + y, 0.09], fat: 0.008, shadow: false, to: q }), on: flat(c), off: toon(dim), glow: this.glow(0.66, c, q, [0.04, 1.42 + y, 0.46]) });
+      l.kit.light = { q, red: lamp(0.21, '#ff3b4a', '#75365a'), green: lamp(-0.21, '#2ee67d', '#2c666a') };
+      solid(box(0.08, 0.72, 0.012, 0.004).rotateX(-Math.PI / 2), '#ffffff', { at: [X - 0.36, 0.057, Z], fat: 0, shadow: false, to: this.world }); this.lightIs(l, (l.lights || ['green'])[0]);
+    }
+    lightIs(l, color) { const k = l.kit.light; for (const c of ['red', 'green']) { k[c].m.material = c === color ? k[c].on : k[c].off; k[c].glow.visible = c === color; } k.now = color; }
+    light(color) { const k = this.here?.kit.light; if (!k || k.now === color) return; this.lightIs(this.here, color); this.sound('light', color); this.tween(420, (e, q) => { k.q.scale.y = 1 + 0.1 * Math.sin(q * Math.PI * 2) * (1 - q); }); }
+    arrowSign(X, Z, way) {
+      const s = new T.Shape(); [[-0.36, -0.1], [0.05, -0.1], [0.05, -0.25], [0.42, 0], [0.05, 0.25], [0.05, 0.1], [-0.36, 0.1]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const turn = -way * Math.PI / 2;
+      const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), flat('#2541c4')); m.position.set(X, 0.058, Z); m.rotation.y = turn; m.scale.setScalar(0.9); this.world.add(m);
+      const q = new T.Group(); q.position.set(X + 0.74, 0, Z); q.rotation.y = 0.62; this.world.add(q); solid(new T.CylinderGeometry(0.035, 0.035, 1, 10), COLORS.steel, { at: [0, 0.5, 0], to: q });
+      solid(new T.CylinderGeometry(0.36, 0.36, 0.07, 40).rotateX(Math.PI / 2), COLORS.blue, { at: [0, 1.2, 0], to: q }); solid(new T.TorusGeometry(0.32, 0.022, 8, 44), '#ffffff', { at: [0, 1.2, 0.036], fat: 0, shadow: false, to: q });
+      const a = new T.Mesh(new T.ShapeGeometry(s), flat('#ffffff')); a.position.set(0, 1.2, 0.042); a.rotation.z = 0.6 + (way > 0 ? Math.PI : 0); a.scale.setScalar(0.62); q.add(a);
+    }
+    roadPin(l, X, Z, row) { const n = l.kit.pins.size, g = this.pin(X + (row ? 0.05 : 0.4), Z + (row ? 0.38 : 0.05), [COLORS.red, COLORS.blue, COLORS.green, COLORS.purple, COLORS.yellow][n % 5]); g.position.y = 0.04; g.scale.setScalar(0.92); l.kit.pins.set(`${X},${Z}`, g); }
+    lamp(l, X, Z, [dx, dz]) {
+      const q = new T.Group(); q.position.set(X + dx * 0.16, 0, Z + dz * 0.16); q.rotation.y = Math.atan2(dx, dz); this.world.add(q); // its front looks at the road
+      solid(new T.CylinderGeometry(0.17, 0.2, 0.09, 24), '#36418f', { at: [0, 0.045, 0], to: q }); solid(tube([[0, 0.05, 0], [0, 0.7, 0], [0, 1.12, 0.03], [0, 1.3, 0.16], [0, 1.24, 0.3]], 0.032, 30), '#36418f', { to: q });
+      solid(new T.CylinderGeometry(0.07, 0.2, 0.17, 24), COLORS.teal, { at: [0, 1.2, 0.32], to: q }); const bulb = solid(new T.SphereGeometry(0.105, 20, 14), '#8790bd', { at: [0, 1.09, 0.32], fat: 0.007, shadow: false, to: q });
+      solid(box(0.15, 0.2, 0.06, 0.02), '#ffffff', { at: [0, 0.52, 0.03], fat: 0.007, to: q }); const button = solid(new T.CylinderGeometry(0.045, 0.045, 0.05, 16).rotateX(Math.PI / 2), COLORS.red, { at: [0, 0.52, 0.075], fat: 0.005, shadow: false, to: q });
+      const spot = new T.Mesh(once('spot', () => new T.CircleGeometry(0.62, 36).rotateX(-Math.PI / 2)), once('spotm', () => new T.MeshBasicMaterial({ color: '#fff0a0', transparent: true, opacity: 0.75, depthWrite: false }))); spot.position.set(0, 0.01, 0.3); spot.visible = false; q.add(spot);
+      l.kit.lamps.set(`${X},${Z}`, { q, bulb, button, spot, glow: this.glow(1.35, '#ffd84a', q, [0, 1.08, 0.42]) });
+    }
+    shine(k, on) { k.bulb.material = on ? flat('#ffe45c') : toon('#8790bd'); k.glow.visible = k.spot.visible = on; }
+    tower(l, X, Z) {
+      const q = new T.Group(); q.position.set(X, 0, Z); this.world.add(q); const top = 2.05, legs = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + 0.5; return [Math.cos(a) * 0.44, Math.sin(a) * 0.44]; }), at = (i, y) => [legs[i % 3][0] * (1 - y / top * 0.86), y, legs[i % 3][1] * (1 - y / top * 0.86)];
+      const bar = (a, b, r, c) => { const v = new T.Vector3(...a), w = new T.Vector3(...b), m = solid(new T.CylinderGeometry(r, r, v.distanceTo(w), 8), c, { fat: 0.006, to: q }); m.position.copy(v).add(w).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), w.sub(v).normalize()); };
+      for (let i = 0; i < 3; i++) { bar(at(i, 0), at(i, top), 0.034, COLORS.red); [0.5, 1, 1.45].forEach((y, k) => { bar(at(i, y), at(i + 1, y), 0.02, '#ffffff'); bar(at(i, [0, 0.5, 1][k]), at(i + 1, y), 0.014, '#ffffff'); }); }
+      solid(new T.SphereGeometry(0.1, 20, 14), COLORS.yellow, { at: [0, top + 0.1, 0], to: q });
+      const rings = [0.24, 0.38, 0.52].flatMap((r, i) => [0, 1].map(k => { const m = new T.Mesh(new T.TorusGeometry(r, 0.018, 8, 22, Math.PI * 0.55), flat('#7b5ce0')); m.position.set(0, top + 0.1, 0); m.rotation.set(0, 0.6, (k ? Math.PI : 0) - Math.PI * 0.275); m.userData.i = i; q.add(m); return m; }));
+      l.kit.tower = { x: X, y: top + 0.1, z: Z, hot: 0 }; this.moving.push((t, dt) => { const k = l.kit.tower; k.hot = Math.max(0, k.hot - dt); for (const m of rings) m.visible = k.hot > 0 ? Math.floor(t * 9) % 4 >= m.userData.i : (t * 0.8) % 1 > m.userData.i * 0.3; });
+    }
+    // Things to look at. Each one is a few simple shapes
+    thing(l, X, Z, name) {
+      const q = new T.Group(); q.position.set(X, 0, Z + 0.1); this.world.add(q); const ball = (r, c, at, o) => solid(new T.SphereGeometry(r, 20, 14), c, { at, to: q, ...o }), disk = (r, h, c, at, o) => solid(new T.CylinderGeometry(r, r, h, 30), c, { at, to: q, ...o });
+      if (name === 'flower') { solid(new T.CylinderGeometry(0.03, 0.035, 0.7, 10), COLORS.green, { at: [0, 0.35, 0], to: q }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ball(0.125, COLORS.pink, [Math.cos(a) * 0.19, 0.82 + Math.sin(a) * 0.19, 0], { fat: 0.008 }).scale.z = 0.5; } ball(0.12, COLORS.yellow, [0, 0.82, 0.06], { fat: 0.008 }).scale.z = 0.6; ball(0.13, COLORS.green, [0.14, 0.3, 0], { fat: 0.008 }).scale.set(1, 0.42, 0.5); q.rotation.y = 0.4; }
+      else if (name === 'dice') { const b = solid(box(0.56, 0.56, 0.56, 0.08), '#ffffff', { at: [0, 0.3, 0], to: q }), dot = (x, y, z) => { const m = new T.Mesh(once('pip', () => new T.SphereGeometry(0.05, 12, 8)), flat('#1d2558')); m.position.set(x, y, z); b.add(m); }; for (const [a, c] of [[-0.14, 0.14], [0, 0], [0.14, -0.14]]) dot(a, c, 0.275); for (const a of [-0.13, 0.13]) for (const c of [-0.13, 0.13]) dot(0.275, a, c); dot(0, 0.275, 0); q.rotation.y = 0.35; }
+      else if (name === 'leaf') { const s = new T.Shape(); s.moveTo(0, -0.42); s.quadraticCurveTo(0.42, -0.12, 0, 0.5); s.quadraticCurveTo(-0.42, -0.12, 0, -0.42); solid(slab(s, 0.05, 0.015), COLORS.green, { at: [0, 0.5, 0], rot: [-0.25, 0.3, -0.35], to: q }); solid(box(0.025, 0.75, 0.02, 0.006), '#1f8f4a', { at: [0, 0.5, 0.045], rot: [-0.25, 0.3, -0.35], fat: 0, to: q }); }
+      else if (name === 'coin') { disk(0.34, 0.09, COLORS.yellow, [0, 0.36, 0], { rot: [Math.PI / 2 - 0.12, 0, -0.5] }); solid(slab(star(5, 0.17, 0.075), 0.04, 0.008), '#e79a12', { at: [0.035, 0.37, 0.05], rot: [-0.12, 0.45, 0], fat: 0, to: q }); q.rotation.y = 0.1; }
+      else if (name === 'candy') { ball(0.23, COLORS.orange, [0, 0.27, 0]); for (const s of [-1, 1]) solid(new T.ConeGeometry(0.17, 0.24, 16).rotateZ(s * Math.PI / 2), COLORS.pink, { at: [s * 0.32, 0.27, 0], to: q }); solid(new T.TorusGeometry(0.232, 0.022, 8, 30).rotateY(0.5), '#ffffff', { at: [0, 0.27, 0], fat: 0, to: q }); q.rotation.y = 0.5; }
+      else if (name === 'button') { disk(0.36, 0.1, COLORS.teal, [0, 0.38, 0], { rot: [Math.PI / 2 - 0.2, 0, 0] }); solid(new T.TorusGeometry(0.31, 0.04, 10, 36), COLORS.mint, { at: [0, 0.39, 0.045], rot: [-0.2, 0, 0], fat: 0, to: q }); for (const x of [-0.09, 0.09]) for (const y of [-0.09, 0.09]) ball(0.04, '#1d2558', [x, 0.39 + y, 0.06 - y * 0.2], { fat: 0, shadow: false }); q.rotation.y = 0.45; }
+      else ball(0.3, '#9aa3c7', [0, 0.2, 0]).scale.set(1.15, 0.8, 1);
+      l.kit.things.set(`${X},${Z}`, q);
+    }
+    brick(X, Z) { const c = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green, COLORS.orange][Math.abs(X * 3 + Z * 7) % 5]; solid(once('brick', () => box(0.94, 0.3, 0.94, 0.05)), c, { at: [X, 0.15, Z], to: this.world }); solid(once('stud', () => new T.CylinderGeometry(0.24, 0.24, 0.1, 22)), c, { at: [X, 0.34, Z], fat: 0.008, to: this.world }); }
+    // An open notebook: files are written here and read from here
+    logbook(l, [X, Z]) {
+      const W = 2.3, H = 1.7, q = new T.Group(); q.position.set(X, 0.86, Z); q.rotation.set(-0.42, 0.1, 0, 'YXZ'); this.world.add(q);
+      solid(box(W + 0.16, H + 0.14, 0.1, 0.05), COLORS.blue, { at: [0, 0, -0.07], to: q }); solid(box(W, H, 0.03, 0.02), '#ffffff', { fat: 0.006, to: q }); for (let i = 0; i < 9; i++) solid(new T.TorusGeometry(0.06, 0.014, 6, 16).rotateY(Math.PI / 2), COLORS.steel, { at: [-W * 0.42 + i * W * 0.105, H / 2 + 0.03, 0], fat: 0.005, shadow: false, to: q });
+      const c = document.createElement('canvas'); c.width = 640; c.height = 473; const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
+      const m = new T.Mesh(new T.PlaneGeometry(W - 0.04, H - 0.04), new T.MeshBasicMaterial({ map })); m.position.z = 0.018; q.add(m);
+      const pencil = new T.Group(); pencil.rotation.set(0.5, 0, -0.6); q.add(pencil); solid(new T.CylinderGeometry(0.045, 0.045, 0.6, 6), COLORS.yellow, { at: [0, 0.42, 0], to: pencil }); solid(new T.ConeGeometry(0.045, 0.12, 6).rotateX(Math.PI), COLORS.wood, { at: [0, 0.06, 0], to: pencil }); pencil.visible = false;
+      l.kit.book = { q, c, map, pencil, W, H, name: '', text: '', mark: -1 }; const first = Object.entries(l.files || {})[0]; if (first) Object.assign(l.kit.book, { name: first[0], text: first[1] }); this.page(l.kit.book);
+      for (const a of [-1, 1]) l.box.expandByPoint(new T.Vector3(X + a * W * 0.5, 1.75, Z - 0.3));
+    }
+    // Draws the page and says where the last letter stands
+    page(k) {
+      const g = k.c.getContext('2d'), W = k.c.width, H = k.c.height, row = 54, all = k.text.split('\n'); if (all[all.length - 1] === '') all.pop();
+      const from = Math.max(0, Math.min(k.mark >= 0 ? k.mark - 3 : Infinity, all.length - 7)), lines = all.slice(from, from + 7), last = Math.max(1, lines.length);
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.strokeStyle = '#cfe0f6'; g.lineWidth = 3; for (let i = 1; i < 9; i++) { g.beginPath(); g.moveTo(0, 20 + i * row); g.lineTo(W, 20 + i * row); g.stroke(); } g.strokeStyle = '#d42c38'; g.beginPath(); g.moveTo(64, 0); g.lineTo(64, H); g.stroke();
+      g.font = '800 38px "Shantell Sans", sans-serif'; g.fillStyle = '#2541c4'; g.fillText(k.name || 'Logbook', 82, 60); g.font = '600 38px "Shantell Sans", sans-serif';
+      lines.forEach((t, i) => { const y = 60 + (i + 1) * row; if (from + i === k.mark) { g.fillStyle = '#ffe04a'; g.fillRect(74, y - 38, W - 90, 50); } g.fillStyle = '#1d2558'; g.fillText(t, 82, y, W - 96); });
+      k.map.needsUpdate = true; const x = 82 + Math.min(W - 96, g.measureText(lines[last - 1] || '').width); return [(x / W - 0.5) * k.W, (0.5 - (60 + last * row) / H) * k.H];
+    }
+    async book(e) {
+      const k = this.here?.kit.book, era = this.era, r = this.robot, how = e.book; if (!k) return; const old = k.name === e.name ? k.text : '';
+      r.look = 0.7; k.name = e.name; k.mark = -1;
+      if (how === 'write') {
+        k.text = old + e.text; k.pencil.visible = true; this.sound('write', e.text.trim().length); const n = e.text.length;
+        await this.tween(170 + Math.min(700, n * 42), q => { const [x, y] = this.page({ ...k, text: old + e.text.slice(0, Math.round(n * q)) }); k.pencil.position.set(x, y, 0.03 + Math.abs(Math.sin(q * 40)) * 0.02); }, q => q); if (era === this.era) await this.wait(90); return;
+      }
+      k.pencil.visible = false; k.text = e.text;
+      if (how === 'read') { k.text = this.whole ?? e.text; k.mark = e.n; this.page(k); this.sound('look'); await this.wait(330); return; }
+      this.whole = how === 'reset' ? e.text : undefined; this.page(k); this.sound(how === 'close' ? 'shut' : 'page'); r.look = 0;
+      const y = k.q.position.y; await this.tween(how === 'close' ? 260 : 380, (q, t) => { k.q.position.y = y + Math.sin(t * Math.PI) * 0.12; k.q.rotation.x = -0.42 - Math.sin(t * Math.PI) * 0.1; });
+    }
+    // The big screen: 12 dots in a row, 8 rows. A ring waits for its light
+    bigScreen(l, X, Z) {
+      const P = 0.25, [cols, rows] = Pascal.SCREEN, pad = 0.3, W = cols * P + pad + 0.12, H = rows * P + pad + 0.12, q = new T.Group(); q.position.set(X + W / 2, 0.16 + H / 2, Z); q.rotation.set(-0.05, 0, 0); this.world.add(q);
+      solid(box(W + 0.16, H + 0.16, 0.14, 0.08), COLORS.frame, { at: [0, 0, -0.08], to: q }); for (const s of [-1, 1]) solid(box(0.16, 0.2, 0.5, 0.03), COLORS.frame, { at: [s * W * 0.36, -H / 2 - 0.16, 0], to: q });
+      const S = 1100 / W, map = words((c, w, h) => {
+        c.fillStyle = COLORS.dark; c.fillRect(0, 0, w, h); c.font = '800 50px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const want = l.picture ? dotsOf(l.picture) : new Map();
+        for (let x = 1; x <= cols; x++) { c.fillStyle = '#c9d4ff'; c.fillText(x, (pad + (x - 0.5) * P) * S, pad * 0.52 * S); for (let y = 1; y <= rows; y++) { if (x === 1) { c.fillStyle = '#c9d4ff'; c.fillText(y, pad * 0.5 * S, (pad + (y - 0.5) * P) * S + 3); } const ink = want.get(`${x},${y}`); c.beginPath(); c.arc((pad + (x - 0.5) * P) * S, (pad + (y - 0.5) * P) * S, P * 0.36 * S, 0, 7); c.fillStyle = '#273070'; c.fill(); if (ink) { c.lineWidth = 9; c.strokeStyle = Pascal.COLORS[ink]; c.stroke(); } } }
+      }, 1100, Math.round(H * S)); const face = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map })); face.position.z = 0.002; q.add(face);
+      l.kit.screen = { q, dots: new Map(), at: (x, y) => [-W / 2 + pad + (x - 0.5) * P, H / 2 - pad - (y - 0.5) * P, 0.02], r: P * 0.4 }; l.eye = { az: 0.1, el: 0.12 };
+      for (const [a, b] of [[X - 0.1, 0.1], [X + W + 0.1, H + 0.3]]) l.box.expandByPoint(new T.Vector3(a, b, Z));
+    }
+    async dot({ x, y, c }) {
+      const k = this.here?.kit.screen; if (!k) { await this.wait(40); return; } const id = `${x},${y}`, ink = Pascal.COLORS[c]; let m = k.dots.get(id);
+      if (!ink) { if (m) m.visible = false; } else { if (!m) { m = new T.Mesh(once('dot', () => new T.SphereGeometry(1, 20, 12)), flat(ink)); m.position.set(...k.at(x, y)); k.q.add(m); k.dots.set(id, m); } m.material = flat(ink); m.visible = true; this.tween(260, (e, q) => { const s = k.r * boing(q); m.scale.set(s, s, s * 0.45); }); }
+      this.robot.look = 0.9; this.sound('dot', x + y); await this.wait(k.dots.size > 14 ? 34 : 170);
+    }
+    async pen(c) { const p = this.robot.root.position; this.robot.kick(1.1); this.sound('pen'); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); await this.wait(230); }
+    // The open window and the round start place
+    window(l, X, Z) {
+      const g = this.world, z = Z - 1.9, W = 4.4, H = 3, y = 0.42 + H / 2, wx = X - 0.9; solid(new T.CylinderGeometry(0.4, 0.43, 0.07, 36), '#ffffff', { at: [X, 0.075, Z], to: g }); solid(new T.TorusGeometry(0.29, 0.035, 8, 40).rotateX(Math.PI / 2), COLORS.red, { at: [X, 0.11, Z], fat: 0, shadow: false, to: g });
+      const sky = words((c, w, h) => { const a = c.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#4fb4ff'); a.addColorStop(1, '#d6f1ff'); c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe04a'; c.beginPath(); c.arc(w * 0.82, h * 0.2, 46, 0, 7); c.fill(); c.fillStyle = '#ffffff'; for (const [x, yy, r] of [[0.2, 0.34, 34], [0.27, 0.3, 46], [0.35, 0.35, 32], [0.58, 0.62, 30], [0.65, 0.58, 42], [0.73, 0.63, 28]]) { c.beginPath(); c.arc(w * x, h * yy, r, 0, 7); c.fill(); } }, 720, 490);
+      const m = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map: sky, fog: false })); m.position.set(wx, y, z); g.add(m); const bar = (w, h, x, yy) => solid(box(w, h, 0.2, 0.04), '#ffffff', { at: [wx + x, y + yy, z + 0.04], to: g });
+      bar(W + 0.36, 0.2, 0, H / 2 + 0.06); bar(W + 0.36, 0.2, 0, -H / 2 - 0.06); bar(0.2, H + 0.3, -W / 2 - 0.06, 0); bar(0.2, H + 0.3, W / 2 + 0.06, 0); solid(box(W + 0.8, 0.12, 0.8, 0.03), COLORS.wood, { at: [wx, 0.3, z + 0.3], to: g });
+      for (const s of [-1, 1]) { const q = new T.Group(); q.position.set(wx + s * (W / 2 + 0.14), y, z + 0.1); q.rotation.y = -s * 1.05; g.add(q); solid(box(1.5, H, 0.07, 0.03), '#ffffff', { at: [s * 0.78, 0, 0], to: q }); const p = new T.Mesh(new T.PlaneGeometry(1.24, H - 0.28), flat('#cdeeff')); p.position.set(s * 0.78, 0, 0.042); q.add(p); }
+      l.kit.window = { x: wx, y, z }; for (const s of [-1, 1]) l.box.expandByPoint(new T.Vector3(wx + s * 2.6, y + H / 2, z));
+    }
     ruler(X, Z, n) {
       solid(box(1.0, 0.07, 0.74, 0.012), COLORS.wood, { at: [X, 0.07, Z], fat: 0.008, to: this.world });
       const map = once('ruler' + n, () => words((c, W, H) => { c.strokeStyle = '#1d2558'; c.lineWidth = 5; for (let i = 0; i <= 10; i++) { c.beginPath(); c.moveTo(6 + i * (W - 12) / 10, H); c.lineTo(6 + i * (W - 12) / 10, H - (i % 5 ? 34 : 62)); c.stroke(); } c.fillStyle = '#1d2558'; c.font = '700 96px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, W / 2, H * 0.52); }));
@@ -330,7 +460,7 @@ function makeStage3D(T) {
         for (let i = 0; i <= N; i++) pts.push([mid - w(i) + (i > 3 ? wob(zAt(i), 0) : 0), zAt(i)]); for (let i = N; i >= 0; i--) pts.push([mid + w(i) + (i > 3 ? wob(zAt(i), 1) : 0), zAt(i)]);
         s.setFromPoints(pts.map(p => new T.Vector2(p[0], -p[1])));
         const ink = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), flat('#2b41cf')); ink.position.set(0, 0.012, z0); this.world.add(ink);
-        for (let i = 0; i < 7; i++) { const w = new T.Mesh(box(0.22 + (i % 3) * 0.1, 0.028, 0.004, 0.002).rotateX(-Math.PI / 2), flat('#6f86ff')); w.position.set((a + b) / 2 + Math.sin(i * 5 + k) * 0.25 * m[0].length / 2, 0.02, z0 - 1.9 + i * 1.05); w.userData.ripple = i; this.world.add(w); }
+        for (let i = 0; i < 7; i++) { const w = new T.Mesh(box(0.22 + (i % 3) * 0.1, 0.028, 0.004, 0.002).rotateX(-Math.PI / 2), flat('#6f86ff')); w.position.set((a + b) / 2 + Math.sin(i * 5 + k) * 0.25 * m[0].length / 2, 0.02, z0 - 1.9 + i * 1.05); this.world.add(w); this.moving.push(t => { w.position.y = 0.02 + Math.sin(t * 2 + i) * 0.004; }); }
       });
       const last = runs[runs.length - 1], bx = l.offset.x + last.index + last[0].length / 2 - 0.5, bz = l.offset.z + l.start.z - 3.6, q = new T.Group(); q.position.set(bx, 0.42, bz); q.rotation.set(Math.PI / 2 - 0.12, 0, 0.15); this.world.add(q);
       solid(new T.CylinderGeometry(0.42, 0.42, 0.75, 32), '#3f57e8', { at: [0, -0.2, 0], to: q }); solid(new T.CylinderGeometry(0.43, 0.43, 0.34, 32), '#ffffff', { at: [0, -0.2, 0], fat: 0.004, to: q }); solid(new T.CylinderGeometry(0.2, 0.3, 0.16, 28), '#3f57e8', { at: [0, 0.26, 0], to: q }); solid(new T.CylinderGeometry(0.17, 0.17, 0.1, 24), '#1d2558', { at: [0, 0.36, 0], fat: 0.006, to: q });
@@ -366,7 +496,7 @@ function makeStage3D(T) {
     frameOn(what, at = 0, now = false) {
       this.framing = [what, at]; const b = new T.Box3();
       if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
-      const v = this.view, close = what === 'robot' || what === 'home', el = what === 'home' ? 0.33 : close ? 0.2 : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
+      const v = this.view, close = what === 'robot' || what === 'home', eye = !close && this.levels[at]?.eye, el = what === 'home' ? 0.33 : close ? 0.2 : eye ? eye.el : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : eye ? eye.az : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
       const f = new T.Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)), r = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), u = new T.Vector3().crossVectors(r, f);
       let d = 2.4; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new T.Vector3(x, y, z).sub(c), z1 = q.dot(f); d = Math.max(d, Math.abs(q.dot(r)) / th - z1, Math.abs(q.dot(u)) / tv - z1); }
       this.want = { dist: d, target: c, el, az }; if (now) { v.dist = d; v.target.copy(c); v.cel = el; v.caz = az; }
@@ -374,7 +504,7 @@ function makeStage3D(T) {
     headOnScreen() { const p = this.robot.root.position.clone(), q = p.clone(), H = this.el.clientHeight; p.y += 1.5; p.project(this.cam); q.project(this.cam); return { x: (p.x + 1) / 2 * this.el.clientWidth, y: (1 - p.y) / 2 * H, tall: (p.y - q.y) / 2 * H }; }
 
     // ----- what the robot does -----
-    enter(i) { const l = this.levels[i]; this.offset = l.offset; this.noMarks = !!l.river; this.put(l.start.x, l.start.z, l.dirIndex); }
+    enter(i) { const l = this.here = this.levels[i]; this.offset = l.offset; this.noMarks = !!(l.river || l.maze); this.streak = 0; this.picked = 0; this.seen = null; this.whole = undefined; this.put(l.start.x, l.start.z, l.dirIndex); }
     put(x, z, dir) { const r = this.robot; r.root.position.set(x + this.offset.x, 0.05, z + this.offset.z); r.turnTo(HEADING[dir]); r.still(); this.listening = false; }
     spot() { const p = this.robot.root.position; return { x: p.x, z: p.z }; }
     moveTo(x, z) { const p = this.robot.root.position; p.x = x; p.z = z; this.dust(); }
@@ -424,14 +554,15 @@ function makeStage3D(T) {
     }
     async crash(why, rolling) {
       if (why === 'ink') return this.splash();
-      const r = this.robot, t = r.tilt, p = r.root.position, era = this.era, far = { eraser: 0.34, gate: 0.52, edge: 0.22 }[why], dx = Math.sin(r.heading), dz = Math.cos(r.heading);
+      const r = this.robot, t = r.tilt, p = r.root.position, era = this.era, far = { eraser: 0.34, brick: 0.26, gate: 0.52, edge: 0.22, red: 0.16 }[why], dx = Math.sin(r.heading), dz = Math.cos(r.heading);
       await this.tween(rolling ? far * 400 : 270, k => { t.position.z = far * k; }, rolling ? k => k : k => k * k); if (era !== this.era) return;
       if (why === 'edge') { // stops at the very edge, tips over, waves his arms and sits back
         this.sound('edge'); r.hands = 1; r.squint = 0; r.look = 0; const foot = 0.24, tip = a => { t.rotation.x = a; t.position.y = Math.sin(a) * foot; t.position.z = far + foot * (1 - Math.cos(a)); };
         await this.tween(1300, (e, k) => tip((0.27 * Math.sin(Math.min(1, k * 5) * Math.PI / 2) + 0.11 * Math.sin(k * 21)) * (k > 0.8 ? Math.pow((1 - k) / 0.2, 1.6) : 1))); if (era !== this.era) return;
         r.hands = 0; r.kick(-2); this.ringOfDust(6, 0.075); await this.tween(300, k => { t.position.z = far * (1 - k); }); return;
       }
-      const hit = why === 'eraser'; this.sound(hit ? 'bump' : 'rattle'); this.quake = hit ? 1 : 0.4; r.kick(hit ? -3.4 : -1.4);
+      if (why === 'red') { this.sound('horn'); this.quake = 0.3; r.kick(-2.2); r.squint = 0.5; r.hands = 1; await this.tween(420, (e, k) => { t.rotation.x = 0.16 * Math.sin(k * Math.PI); t.position.z = far * (1 - e * 0.6); }); if (era !== this.era) return; r.hands = 0; await this.wait(260); return; }
+      const hit = why === 'eraser' || why === 'brick'; this.sound(hit ? 'bump' : 'rattle'); this.quake = hit ? 1 : 0.4; r.kick(hit ? -3.4 : -1.4);
       if (hit) { r.ouch(); r.hands = 1; this.sparks(p.x + dx * (far + 0.32), 0.62, p.z + dz * (far + 0.32), 7, 1.5, COLORS.yellow); }
       const e = this.erasers.find(q => Math.abs(q.x - p.x - dx) < 0.1 && Math.abs(q.z - p.z - dz) < 0.1), g = this.gates.find(q => Math.abs(q.x - p.x - dx) < 0.1 && Math.abs(q.z - p.z - dz) < 0.1), rot = e?.q.rotation.y;
       if (hit && e) this.tween(620, (_, k) => { const a = (1 - Math.pow(1 - k, 3)) * 0.12, w = Math.sin(k * 20) * Math.pow(1 - k, 2); e.q.position.set(e.x + dx * a, 0.24 + Math.abs(w) * 0.05, e.z + dz * a); e.q.rotation.set(0, rot + w * 0.12, 0); });
@@ -450,8 +581,41 @@ function makeStage3D(T) {
       await this.tween(900, (e, k) => { p.y = -1.65 + 1.17 * boing(Math.min(1, k)); }); if (era !== this.era) return;
       r.afloat = true; r.hands = 0.55;
     }
+    // Looks around: at the light, the arrow, the road, a thing; or listens to the radio tower
+    async peek(name, value, at) {
+      const r = this.robot, era = this.era, again = this.seen === name; this.seen = name;
+      if (name === 'cango') { await this.wait(50); return; }
+      if (name === 'signal') return this.radio(value);
+      if (name === 'look') { const q = at && this.here.kit.things.get(`${at.x + this.offset.x},${at.z + this.offset.z}`); r.look = 0; if (!q) { this.sound('empty'); r.look = 0.9; await this.wait(260); r.look = 0; return; } const h = r.heading, d = Math.atan2(q.position.x - r.root.position.x, q.position.z - r.root.position.z) - h; r.look = Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(d), Math.cos(d)))); this.sound('look'); await this.tween(420, (e, k) => { q.position.y = Math.sin(k * Math.PI) * 0.22; q.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.12); }); if (era === this.era) r.look = 0; return; }
+      r.look = name === 'light' ? 0.9 : 0; if (!again) this.sound('look'); await this.wait(again ? 110 : 330); if (era === this.era) r.look = 0;
+    }
+    async radio(word) {
+      const k = this.here?.kit.tower, r = this.robot, era = this.era, p = r.root.position; this.sound('radio', word); if (!k || !word) { await this.wait(300); return; }
+      k.hot = 0.9; r.look = 0.9; const m = this.sign(word, 0.42), w = m.scale.x / m.scale.y, a = new T.Vector3(k.x, k.y, k.z), b = new T.Vector3(p.x + 0.2, 1.75, p.z); this.s.add(m);
+      await this.tween(760, (e, q) => { m.position.lerpVectors(a, b, e); m.position.y += Math.sin(q * Math.PI) * 0.4; const h = 0.42 * Math.min(1, q * 6, (1 - q) * 5 + 0.05); m.scale.set(h * w, h, 1); if (q === 1) this.s.remove(m); }); if (era !== this.era) return; r.look = 0; r.kick(1.4); await this.wait(80);
+    }
+    async stand(sec) { const r = this.robot, era = this.era; for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); r.look = k % 2 ? -0.9 : 0.9; await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } r.look = 0; }
+    async grab(a) {
+      const r = this.robot, p = r.root.position, era = this.era, q = a.grab && this.here.kit.pins.get(`${a.x + this.offset.x},${a.z + this.offset.z}`); r.kick(-1.8);
+      if (!q) { this.sound('empty'); r.look = 0.8; await this.wait(170); r.look = -0.8; await this.wait(170); r.look = 0; return; }
+      const n = ++this.picked, f = q.position.clone(); r.hands = 1; this.sound('grab', n);
+      await this.tween(340, (e, k) => { q.position.set(f.x + (p.x - f.x) * e, f.y + Math.sin(k * Math.PI * 0.74) * 1.9, f.z + (p.z - f.z) * e); q.rotation.y = k * 8; q.scale.setScalar(0.92 - 0.5 * k); }); q.visible = false;
+      this.sparks(p.x, 1.6, p.z, 5, 1, COLORS.yellow); this.pop(n, p.x, 1.75, p.z); if (era !== this.era) return; r.hands = 0; r.kick(1.3); await this.wait(90);
+    }
+    async press(a) {
+      const r = this.robot, t = r.tilt, era = this.era, k = a.press && this.here.kit.lamps.get(`${a.x + this.offset.x},${a.z + this.offset.z}`); r.hands = 1;
+      await this.tween(150, e => { t.position.z = 0.26 * e; }); if (era !== this.era) return; r.kick(-1.3); this.sound(k ? 'lamp' : 'click', a.on ? a.lit : 0);
+      if (k) { k.button.position.z = 0.055; this.shine(k, a.on); if (a.on) { this.sparks(k.q.position.x, 1.1, k.q.position.z, 6, 1.1, COLORS.yellow); this.tween(380, (e, q) => { const on = q < 0.2 || (q > 0.36 && q < 0.5) || q > 0.62; k.glow.visible = on; k.glow.scale.setScalar(1.35 + 0.5 * Math.sin(q * Math.PI)); }); } }
+      await this.tween(190, e => { t.position.z = 0.26 * (1 - e); }); if (era !== this.era) return; if (k) k.button.position.z = 0.075; r.hands = 0;
+    }
+    // The first flight: up, a round in the air, and back
+    async fly() {
+      if (this.leaving) return this.flyAway(); const r = this.robot, p = r.root.position, era = this.era; let n = 0; r.kick(-3); this.sound('fly'); await this.wait(300); if (era !== this.era) return; r.flying = true; r.hands = 1;
+      await this.tween(2300, (e, k) => { p.y = 0.05 + 1.5 * Math.sin(Math.min(1, k * 1.7) * Math.PI / 2) * (k > 0.72 ? 1 - Math.pow((k - 0.72) / 0.28, 2) : 1) + Math.sin(k * 14) * 0.05; r.tilt.rotation.z = Math.sin(k * 11) * 0.1 * (1 - k); if (!this.quiet && k * 15 > n) { n++; this.puff(p.x + (Math.random() - 0.5) * 0.3, p.y + 0.1, p.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 1.2, -1.2, (Math.random() - 0.5) * 1.2, 0.1, 0.6); } }, k => k);
+      p.y = 0.05; r.tilt.rotation.z = 0; r.flying = false; r.hands = 0; if (era !== this.era) return; r.kick(-3); this.ringOfDust();
+    }
     async cheer() {
-      const r = this.robot, t = r.tilt, era = this.era; if (r.afloat) return;
+      const r = this.robot, t = r.tilt, era = this.era; if (r.afloat || r.flying) return;
       r.kick(-2.4); r.hands = 1; await this.wait(120); if (era !== this.era) return;
       this.sound('cheer'); this.confetti(); r.kick(3);
       await this.tween(560, (e, k) => { t.position.y = 1.7 * k * (1 - k); t.rotation.y = e * Math.PI * 2; }); t.rotation.y = 0; if (era !== this.era) return;
@@ -473,7 +637,14 @@ function makeStage3D(T) {
       await this.tween(760, (e, k) => size(0.06 + 0.94 * boing(k))); q.scale.setScalar(1); q.position.copy(base); if (over()) return; await this.wait(260); if (over()) return;
       await this.cheer();
     }
-    async flyAway() { const r = this.robot, p = r.root.position, era = this.era; let n = 0; r.kick(-3); this.sound('fly'); await this.wait(260); if (era !== this.era) return; r.flying = true; r.hands = 1; await this.tween(2600, (e, k) => { p.y = 0.05 + k * k * 6; if (!this.quiet && k * 26 > n) { n++; this.puff(p.x + (Math.random() - 0.5) * 0.3, p.y + 0.2, p.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 1.2, -1, (Math.random() - 0.5) * 1.2, 0.12, 0.8); } }); }
+    async flyAway() {
+      const r = this.robot, p = r.root.position, era = this.era, w = this.here?.kit.window; let n = 0; r.kick(-3); this.sound('fly'); await this.wait(260); if (era !== this.era) return; r.flying = true; r.hands = 1;
+      const smoke = k => { if (!this.quiet && k * 30 > n) { n++; const s = r.root.scale.x; this.puff(p.x + (Math.random() - 0.5) * 0.3 * s, p.y + 0.15 * s, p.z + (Math.random() - 0.5) * 0.3 * s, (Math.random() - 0.5) * s, -s, (Math.random() - 0.5) * s, 0.13 * s, 0.9); } };
+      if (!w) { await this.tween(2600, (e, k) => { p.y = 0.05 + k * k * 6; smoke(k); }); return; }
+      await this.tween(1300, (e, k) => { p.y = 0.05 + 1.25 * e; r.tilt.rotation.z = Math.sin(k * 9) * 0.06; smoke(k * 0.4); }); if (era !== this.era) return;
+      const a = p.clone(), h = r.root.rotation.y; await this.tween(520, k => { r.root.rotation.y = h + (Math.PI * (h > Math.PI ? 2 : 1) - 0.35 - h) * k; }); if (era !== this.era) return; const b = new T.Vector3(w.x + 0.55, w.y + 0.75, w.z + 0.16); this.sound('hop');
+      await this.tween(2600, (e, k) => { const q = k * k * (3 - 2 * k); p.set(a.x + (b.x - a.x) * q + Math.sin(k * 7) * 0.35 * (1 - k), a.y + (b.y - a.y) * q + Math.sin(k * Math.PI) * 0.3, a.z + (b.z - a.z) * Math.min(1, q * 1.15)); r.root.scale.setScalar(1 - 0.9 * q); smoke(0.4 + k * 0.6); }, k => k);
+    }
 
     frame(dt, t) {
       const v = this.view, w = this.want, s = 1 - Math.pow(0.002, dt);
@@ -487,7 +658,7 @@ function makeStage3D(T) {
       const span = Math.max(5, v.dist * 0.75), sc = this.sun.shadow.camera; this.sun.target.position.copy(v.target); this.sun.position.set(v.target.x + 2.2, 9, v.target.z + 6);
       if (Math.abs(sc.right - span) > 0.5) { sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.near = 1; sc.far = 30; sc.updateProjectionMatrix(); }
       this.robot.live(dt, t, { talking: this.talking, listening: this.listening, idle: !this.calm && this.rest > 1.5 });
-      this.world.traverse(m => { if (m.userData.wave) m.rotation.y = -0.25 + Math.sin(t * 3) * 0.14; else if (m.userData.ripple !== undefined) m.position.y = 0.02 + Math.sin(t * 2 + m.userData.ripple) * 0.004; });
+      for (const f of this.moving) f(t, dt);
       this.flyBits(dt);
       if (!this.away) this.r.render(this.s, this.cam);
     }

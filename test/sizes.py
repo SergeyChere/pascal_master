@@ -1,11 +1,11 @@
 # Every screen in windows of many sizes: nothing scrolls, nothing sticks out, every button can be reached
-import sys
+import subprocess, sys
 from ui import *
 SIZES = [(1920, 950), (1440, 780), (1366, 650), (1280, 600), (1024, 690), (1000, 560), (768, 950), (700, 600), (430, 780), (390, 664), (360, 560), (844, 330)]
 if len(sys.argv) > 1 and 'x' in sys.argv[1]: SIZES = [tuple(map(int, a.split('x'))) for a in sys.argv[1:] if 'x' in a]
-CODE = {'1': "begin\n  go(3);\n  turnRight;\n  go(2);\nend.", '2': "var\n  name: string;\nbegin\n  readln(name);\nend.", '3': 'begin\nend.'}
-IDS = ['1-1', '1-2', '1-3', '1-4', '1-p', '2-1', '2-2', '2-3', '2-p', '3-1', '3-2', '3-3', '3-4', '3-p']
-def state(n, due): return {'epoch': 0, 'typed': 1812, 'done': {k: 1 for k in IDS[:n]}, 'at': {}, 'cards': {c: {'l': 1, 'd': '2020-01-01' if due else '2090-01-01', 't': 1} for c in (['begin', 'end', 'say', 'go'] if n else [])}, 'runs': {c: {'code': CODE[c], 'inputs': ['Max'], 'v': None, 't': 1} for c in '123' if f'{c}-p' in IDS[:n]}, 'code': {}, 'robot': {'name': 'Bolt', 't': 1} if n > 4 else {}}
+ALL = json.loads(subprocess.check_output(['node', '-e', "const {CHAPTERS}=require(process.argv[1]);console.log(JSON.stringify(CHAPTERS.flatMap(c=>[...c.lessons.map(l=>({id:l.id,sample:l.sample,change:l.rounds[1].answer})),{id:c.project.id,n:String(c.n),code:c.project.answer,v:c.project.vary?c.project.vary[0]:null,inp:c.project.answers?c.project.answers(c.project.vary?c.project.vary[0]:undefined).map(String):[]}])))", f'{ROOT}/src/course.js']))
+BY = {x['id']: x for x in ALL}; IDS = [x['id'] for x in ALL]
+def state(n, due): return {'epoch': 0, 'typed': 1812, 'done': {k: 1 for k in IDS[:n]}, 'at': {}, 'cards': {c: {'l': 1, 'd': '2020-01-01' if due else '2090-01-01', 't': 1} for c in (['begin', 'end', 'say', 'go'] if n else [])}, 'runs': {x['n']: {'code': x['code'], 'inputs': x['inp'], 'v': x['v'], 't': 1} for x in ALL[:n] if 'code' in x}, 'code': {}, 'robot': {'name': 'Bolt', 't': 1} if n > 4 else {}}
 CHECK = """() => {
   const W = innerWidth, H = innerHeight, bad = [], see = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== 'hidden'; }, d = document.scrollingElement;
   if (d.scrollHeight > H + 1 || d.scrollWidth > W + 1) bad.push(`the page scrolls: ${d.scrollWidth}x${d.scrollHeight}`);
@@ -41,6 +41,13 @@ with sync_playwright() as p:
         for v in ('2', '3'): pg.wait_for_selector('#ask:not([hidden])', timeout=20000); pg.fill('#reply', v); pg.press('#reply', 'Enter'); pg.wait_for_timeout(100)
         pg.wait_for_selector('.res', timeout=30000); look('fail', 600)
         pg.goto(URL + '#big-run'); pg.wait_for_selector('.big'); look('big', 1500); pg.wait_for_function("document.querySelector('.res')?.textContent.includes('That was your code')", timeout=60000); look('big-end', 600)
+        pg.close(); pg, e = fresh(state(48, False)); errs += e; blur = lambda: (pg.evaluate('document.activeElement.blur()'), pg.wait_for_timeout(350)) # the long programs of the last chapters
+        for id, name in (('7-3', 'long-7-3'), ('8-3', 'long-8-3'), ('10-3', 'long-10-3')):
+            pg.goto(URL + '#lesson-' + id); pg.wait_for_function("t => document.querySelector('#smp')?.textContent === t", arg=BY[id]['sample']); look(name, 400); pg.click('.tabs button >> nth=0'); pg.wait_for_timeout(150); pg.fill('#code', BY[id]['change']); blur(); look(name + 'b')
+        pg.goto(URL + '#lesson-9-4'); pg.wait_for_function("document.querySelector('h1').textContent === 'Which Key?'"); pg.fill('#code', BY['9-4']['sample']); blur(); pg.click('#run'); pg.wait_for_selector('#keys:not([hidden])', timeout=20000); look('keys', 500); pg.keyboard.press('q'); pg.wait_for_selector('.res', timeout=20000)
+        pg.goto(URL + '#lesson-9-1'); pg.wait_for_function("document.querySelector('h1').textContent === 'Dots of Light'"); look('screen', 500)
+        pg.goto(URL + '#project-10'); pg.wait_for_selector('#page'); look('story10', 500); pg.click('#page .btn'); pg.fill('#code', BY['10-p']['code']); blur(); look('project10')
+        pg.close(); pg, e = fresh(state(len(IDS), False)); errs += e; look('all-done', 900)
         if errs: print('  errors:', errs); total += len(errs)
         ctx.close()
     b.close()

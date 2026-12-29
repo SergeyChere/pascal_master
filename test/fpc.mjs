@@ -96,16 +96,134 @@ begin
   writeln(a + b, '[', s, ']');
   readln(a, b); writeln(a * b);
 end.`, '3 4 tail\n5\n6\n'],
+[`type
+  TPal = record
+    name: string;
+    age, pins: integer;
+  end;
+var pals: array[1..2] of TPal; one: TPal; i: integer;
+begin
+  one.name := 'Bob'; one.age := 9; one.pins := 0;
+  pals[1] := one; one.name := 'Ann'; inc(one.age, 2); pals[2] := one;
+  pals[1].pins := pals[1].pins + 7;
+  for i := 1 to 2 do writeln(pals[i].name, ' ', pals[i].age, ' ', pals[i].pins);
+  writeln(length(pals[2].name), pals[1].name[1]);
+end.`],
+[`var f: text; line: string; n, sum: integer;
+begin
+  assign(f, 'trip.txt'); rewrite(f);
+  writeln(f, 'flower'); write(f, 'one '); writeln(f, 'stone ', 5); writeln(f); writeln(f, 12);
+  close(f);
+  append(f); writeln(f, 'last'); close(f);
+  reset(f); n := 0;
+  while not eof(f) do begin readln(f, line); n := n + 1; writeln(n, ': ', line); end;
+  close(f);
+  assign(f, 'num.txt'); rewrite(f); writeln(f, '3 4'); writeln(f, 5); close(f);
+  reset(f); sum := 0; readln(f, n, sum); writeln(n * sum); readln(f, n); writeln(n); close(f);
+end.`],
+[`type
+  TDog = class
+    name: string;
+    steps: integer;
+    constructor Create(called: string);
+    procedure Walk(n: integer);
+    function Far: boolean;
+    procedure Tell;
+  end;
+  TPup = class(TDog)
+    toys: integer;
+    procedure Play;
+  end;
+constructor TDog.Create(called: string);
+begin
+  name := called; steps := 0;
+end;
+procedure TDog.Walk(n: integer);
+begin
+  steps := steps + n; Tell;
+end;
+function TDog.Far: boolean;
+begin
+  Far := steps > 5;
+end;
+procedure TDog.Tell;
+begin
+  writeln(name, ' walked ', steps, ' ', self.steps);
+end;
+procedure TPup.Play;
+var i: integer;
+begin
+  for i := 1 to 2 do begin inc(toys); Walk(1); end;
+end;
+procedure meet(a, b: TDog);
+begin
+  writeln(a.name, ' meets ', b.name); b.Walk(1);
+end;
+var rex: TDog; pup: TPup; same: TDog;
+begin
+  rex := TDog.Create('Rex'); pup := TPup.Create('Pip');
+  rex.Walk(3); rex.Walk(4); pup.Play;
+  if rex.Far and not pup.Far then writeln('rex is far');
+  meet(rex, pup); same := pup; same.name := 'Pop'; writeln(pup.name, pup.toys, same = pup, rex <> nil);
+  rex.Free; pup.Free;
+end.`],
+[`uses Tools;
+var i: integer;
+begin
+  hello('Max'); writeln(twice(21), size); shout('hey');
+  for i := 1 to size do write(i);
+  writeln;
+end.`, '', { tools: `unit Tools;
+interface
+const size = 3;
+procedure hello(name: string);
+function twice(n: integer): integer;
+procedure shout(s: string);
+implementation
+procedure star; begin write('*'); end;
+procedure hello(name: string);
+begin
+  star; writeln('Hello, ', name);
+end;
+function twice(n: integer): integer;
+begin
+  twice := n * 2;
+end;
+procedure shout(s: string);
+var i: integer;
+begin
+  for i := 1 to length(s) do write(upcase(s[i])); star; writeln;
+end;
+end.` }],
+[`procedure second(n: integer); forward;
+procedure first(n: integer);
+begin
+  if n > 0 then second(n - 1) else writeln('done');
+end;
+procedure second(n: integer);
+begin
+  write(n, ' '); first(n);
+end;
+var c: char; words: array[1..3] of string; s, back: string; i: integer;
+begin
+  first(3);
+  for c := 'a' to 'e' do write(c); writeln;
+  words[1] := 'red'; words[2] := 'green'; words[3] := words[1] + words[2];
+  s := words[3]; back := '';
+  for i := length(s) downto 1 do back := back + s[i];
+  writeln(back, ' ', s = 'redgreen', ' ', chr(ord('a') + 1));
+end.`],
 ];
 if (spawnSync('fpc', ['-iV']).error) { console.log('Free Pascal is not installed here, nothing to compare with.'); process.exit(0); }
 let bad = 0;
-P.forEach(([src, inp = ''], i) => {
+P.forEach(([src, inp = '', units = {}], i) => {
   const T = fs.mkdtempSync(os.tmpdir() + '/fpc-');
   fs.writeFileSync(T + '/p.pas', src);
-  const c = spawnSync('fpc', ['-Mobjfpc', '-Sh', '-o' + T + '/p', T + '/p.pas'], { encoding: 'utf8' });
+  for (const [n, u] of Object.entries(units)) fs.writeFileSync(`${T}/${n}.pas`, u);
+  const c = spawnSync('fpc', ['-Mobjfpc', '-Sh', '-Fu' + T, '-o' + T + '/p', T + '/p.pas'], { encoding: 'utf8' });
   if (c.status) { console.log(i, 'Free Pascal did not compile it', c.stdout.slice(-400)); bad++; return; }
-  const real = execFileSync(T + '/p', { input: inp, encoding: 'utf8' });
-  const mine = Pascal.test(src, { inputs: inp.split('\n').slice(0, -1) });
+  const real = execFileSync(T + '/p', { input: inp, encoding: 'utf8', cwd: T });
+  const mine = Pascal.test(src, { inputs: inp.split('\n').slice(0, -1), units });
   const norm = s => s.replace(/TRUE/g, 'True').replace(/FALSE/g, 'False');
   const ok = !mine.error && norm(real) === mine.out;
   if (!ok) { bad++; console.log('✗', i, mine.error && `${mine.error.line}: ${mine.error.message}`, '\n--fpc--\n' + real, '\n--mine--\n' + mine.out); }

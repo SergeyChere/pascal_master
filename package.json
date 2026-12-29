@@ -1,6 +1,6 @@
 {
   "name": "robot-road",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "private": true,
   "description": "A Pascal course for children with a 3D robot",
   "type": "commonjs",

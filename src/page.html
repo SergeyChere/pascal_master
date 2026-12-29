@@ -71,10 +71,11 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 .ask{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 12px;border:3px solid var(--ol);border-radius:16px;background:var(--mark);color:var(--on-mark)}
 .ask label{grid-column:1/-1;font-weight:600;line-height:22px}.ask input{height:46px;padding:0 12px;font:700 17px var(--code);border:3px solid var(--ol);border-radius:10px;background:#fff;color:#1d2558}
 .ask button{padding:0 16px;border:3px solid var(--ol);border-radius:10px;background:var(--btn);color:#fff;font-family:var(--head);font-weight:800}
+.ask.keys{display:grid;grid-template-columns:none;justify-items:center;gap:6px;padding:6px 12px 10px}.keys span{font-weight:600;line-height:22px;text-align:center}.keys div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.keys button{min-width:54px;height:50px;padding:0 12px;background:#fff;color:#1d2558;font:700 22px/1 var(--code);box-shadow:0 4px 0 var(--ol);touch-action:none;user-select:none;-webkit-user-select:none}.keys button.last{background:var(--red);color:#fff}.keys button:active,.keys .hit{transform:translateY(4px);box-shadow:none;background:var(--ink);color:#fff}
 .knobs{position:absolute;right:10px;top:10px;z-index:1;display:flex;gap:8px}.knobs button{min-width:46px;height:44px;padding:0 8px;border:2.5px solid var(--ol);border-radius:12px;background:var(--paper);font:800 17px/1 var(--head);display:grid;place-items:center}
 .knobs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.knobs .box{fill:currentColor}
 .stars path{fill:var(--mark);stroke:var(--ol);stroke-width:2}
-.marks text{font:800 17px var(--head);text-anchor:middle;fill:#1d2558}.nose{fill:var(--pen)}
+.marks text{font:800 17px var(--head);text-anchor:middle;fill:#1d2558}.air text{font:800 25px var(--head);text-anchor:middle;fill:var(--mark);stroke:var(--ol);stroke-width:5;paint-order:stroke;stroke-linejoin:round}.nose{fill:var(--pen)}
 /* What the page says after a run, and hints: under the robot */
 .notes{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:grid;justify-items:center;max-height:calc(100% - 20px)}.notes:empty{display:none}
 .res{position:relative;width:100%;max-width:620px;max-height:100%;overflow:auto;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);padding:10px 48px 12px 16px;display:grid;gap:6px}
@@ -91,7 +92,7 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 .map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .map button{position:relative;width:100%;height:var(--tile,64px);display:grid;place-items:center;padding:5px 6px 5px 24px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper)}
 .map .part{height:100%;max-height:62px}.map i{position:absolute;left:7px;top:4px;font:800 17px/22px var(--head);color:var(--pen);font-style:normal}
-.map .sel{background:var(--mark);border-color:var(--ol)}.map .sel i{color:var(--on-mark)}.map .soon{border-style:dashed;border-color:var(--soft)}
+.map .sel{background:var(--mark);border-color:var(--ol)}.map .sel i{color:var(--on-mark)}
 .map .tick{position:absolute;right:-5px;top:-7px;width:24px;height:24px;border-radius:50%;background:var(--pen);color:#fff;border:2.5px solid var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .ch{position:relative;flex:0 1 auto;min-height:0;overflow:auto;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);padding:10px 0 8px}
 .ch .tx{padding:0 16px 8px;display:grid;line-height:22px;font-size:16px;color:var(--soft)}.ch .tx b{font:800 20px/26px var(--head);color:var(--ink)}.ch .tx .gain{color:var(--ink);font-weight:600}

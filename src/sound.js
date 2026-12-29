@@ -50,9 +50,27 @@ const Sound = (() => {
     no() { note(392, { to: 349, t: 0.2, g: 0.1, type: 'square', cut: 1500 }); note(311, { to: 262, t: 0.34, at: 0.17, g: 0.1, type: 'square', cut: 1300 }); },
     hop() { note(330, { to: 880, t: 0.17, g: 0.13, type: 'triangle' }); note(190, { to: 90, t: 0.1, at: 0.44, g: 0.09 }); puff(900, { t: 0.05, at: 0.44, g: 0.12, q: 0.8 }); },
     fly() { puff(300, { to: 1400, t: 2.4, g: 0.4, q: 0.5, rise: 0.5 }); note(70, { to: 260, t: 2.4, g: 0.16, type: 'sawtooth', rise: 0.4, cut: 700 }); },
+    // chapters 4 to 10
+    tick(k = 0) { note(k % 2 ? 1180 : 1480, { t: 0.05, g: 0.1, type: 'square', cut: 3200 }); puff(k % 2 ? 2400 : 3200, { t: 0.03, g: 0.1, q: 3 }); },
+    light(c) { const up = c === 'green'; note(up ? 660 : 520, { t: 0.14, g: 0.1, type: 'triangle' }); note(up ? 990 : 390, { t: 0.26, at: 0.11, g: 0.1, type: 'triangle' }); },
+    horn() { for (const f of [233, 294]) { note(f, { t: 0.2, g: 0.09, type: 'sawtooth', rise: 0.02, cut: 1500 }); note(f, { t: 0.42, at: 0.26, g: 0.09, type: 'sawtooth', rise: 0.02, cut: 1500 }); } },
+    look() { note(880, { to: 1320, t: 0.1, g: 0.06, type: 'triangle' }); note(1320, { to: 1100, t: 0.09, at: 0.09, g: 0.05, type: 'triangle' }); },
+    // every pin sounds one step higher
+    grab(n = 1) { const f = semi(440, LADDER[(n - 1) % LADDER.length]); note(f * 0.6, { to: f * 1.5, t: 0.13, g: 0.14, type: 'triangle' }); note(f * 2, { t: 0.3, at: 0.16, g: 0.09 }); note(f * 3, { t: 0.2, at: 0.2, g: 0.04 }); puff(2600, { t: 0.04, g: 0.12, q: 2 }); },
+    empty() { note(300, { to: 210, t: 0.13, g: 0.08, type: 'triangle' }); note(280, { to: 190, t: 0.16, at: 0.16, g: 0.08, type: 'triangle' }); },
+    click() { puff(3000, { t: 0.025, g: 0.3, q: 2 }); puff(1900, { t: 0.03, at: 0.09, g: 0.22, q: 2 }); },
+    lamp(n = 0) { puff(3000, { t: 0.025, g: 0.3, q: 2 }); if (!n) { note(420, { to: 160, t: 0.22, at: 0.04, g: 0.08, type: 'triangle' }); return; } for (let i = 0; i < 3; i++) note(3100 + i * 210, { t: 0.03, at: 0.06 + i * 0.05, g: 0.03, type: 'square' }); const f = semi(392, LADDER[(n - 1) % LADDER.length]); [1, 1.5, 2].forEach((k, i) => note(f * k, { t: 0.6, at: 0.2 + i * 0.03, g: 0.08 / (i + 1), type: 'triangle', rise: 0.02 })); },
+    // Morse: one short or long beep for every letter
+    radio(word) { let at = 0; for (const c of String(word || '..').slice(0, 9)) { const long = c.charCodeAt(0) % 2, t = long ? 0.1 : 0.05; note(1240, { t, at, g: 0.08, type: 'square', cut: 2600 }); at += t + 0.028; } puff(5200, { t: at + 0.05, g: 0.03, q: 0.8, rise: 0.02 }); },
+    write(n = 5) { for (let i = 0; i < Math.min(14, 2 + n); i++) puff(3600 + (i * 577) % 1700, { to: 2700 + (i * 311) % 900, t: 0.045, at: i * 0.055, g: 0.1, q: 1.4, rise: 0.012 }); },
+    page() { puff(1400, { to: 5200, t: 0.26, g: 0.2, q: 0.6, rise: 0.09 }); puff(900, { t: 0.05, at: 0.27, g: 0.16, q: 0.8 }); },
+    shut() { note(150, { to: 80, t: 0.12, g: 0.3 }); puff(800, { to: 300, t: 0.09, g: 0.3, type: 'lowpass' }); },
+    dot(n = 1) { note(semi(660, LADDER[n % LADDER.length]), { t: 0.09, g: 0.07, type: 'triangle' }); },
+    pen() { note(520, { to: 1040, t: 0.14, g: 0.09 }); note(780, { to: 1560, t: 0.14, at: 0.06, g: 0.05 }); },
+    key() { puff(2100, { t: 0.022, g: 0.25, q: 1.5 }); note(190, { t: 0.04, g: 0.12 }); },
   };
   // How loud each sound is, next to the others
-  const LOUD = { step: 4, turn: 5, talk: 2.9, ask: 3.1, bump: 1.8, edge: 4, splash: 2, gate: 1.7, rattle: 5.5, cheer: 2.4, charge: 3.2, part: 1.7, yes: 2.4, no: 2.6, hop: 3.2, fly: 1.7, motor: 1.6 };
+  const LOUD = { step: 4, turn: 5, talk: 2.9, ask: 3.1, bump: 1.8, edge: 4, splash: 2, gate: 1.7, rattle: 5.5, cheer: 2.4, charge: 3.2, part: 1.7, yes: 2.4, no: 2.6, hop: 3.2, fly: 1.7, motor: 1.6, tick: 5.5, light: 2.6, horn: 2.2, look: 4.6, grab: 2.4, empty: 3, click: 6, lamp: 2.4, radio: 2.2, write: 6.5, page: 2.6, shut: 2.2, dot: 7, pen: 5, key: 6 };
   // The motor hums while the robot drives; speed is from 0 to 1
   function motor(speed) {
     if (!live()) return;

@@ -4,7 +4,7 @@ A Pascal course for children. A robot is drawn in a squared notebook. The child 
 
 **Play:** https://sergeychere.github.io/pascal_master/
 
-The address works after [GitHub Pages](#turn-on-github-pages) is switched on. The page is one file, `index.html`, so you can also download it and open it in any browser.
+The page is one file, `index.html`, so you can also download it and open it in any browser.
 
 ## How it teaches
 
@@ -62,13 +62,9 @@ python test/sound.py         # sounds
 python test/cloud.py         # two devices with one Claude account
 ```
 
-## Turn on GitHub Pages
+## Where it lives
 
-1. Open **Settings → Pages**.
-2. Under **Build and deployment** choose **Deploy from a branch**, then the branch `main` and the folder `/ (root)`. Press **Save**.
-3. After a minute or two the page opens at the address above.
-
-On the free GitHub plan the repository has to be public for this.
+GitHub Pages serves the branch `main`, folder `/ (root)` (**Settings → Pages**). Every push to `main` updates the game at the address above in a few minutes.
 
 ## Thanks to
 

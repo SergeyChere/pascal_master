@@ -104,7 +104,7 @@
   async function onStage(levels, opts) { // the last call wins if the child clicks fast
     const token = onStage.token = {}, host = $('#stage'); await loading;
     if (token !== onStage.token || !host?.isConnected) return false;
-    host.classList.add('on'); stage.attach(host); stage.speed = speed(); stage.setParts(parts()); stage.load(levels, opts); room(); return true;
+    host.classList.add('on'); host.classList.toggle('easel', !!levels[0].screen); stage.attach(host); stage.speed = speed(); stage.setParts(parts()); stage.load(levels, opts); room(); return true;
   }
   const speed = () => +read('robot-road-speed') || 1;
   const soundIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="box" d="M3 9.5 H7 L12 5 V19 L7 14.5 H3Z"/>${Sound.on ? '<path d="M15.5 9 Q18 12 15.5 15 M18 6 Q22.5 12 18 18"/>' : '<path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5"/>'}</svg>`;
@@ -118,7 +118,7 @@
 
   // ---------- the window: the game always fits into it ----------
   const NARROW = matchMedia('(max-width:859px) and (min-height:521px),(max-width:639px)'), TOUCH = matchMedia('(pointer:coarse)'), PHONE = TOUCH.matches && Math.min(screen.width, screen.height) < 600;
-  const need = { sample: 0, code: 0, wide: 0 }; // lines of the sample, lines of the program, the longest line
+  const need = { sample: 0, code: 0, wide: 0, look: false }; // lines of the sample, lines of the program, the longest line, is there a picture to copy
   const between = (a, x, b) => Math.max(a, Math.min(b, x));
   function fit() {
     const vv = window.visualViewport, whole = document.documentElement.clientHeight; // a keyboard on the screen makes the visible part smaller
@@ -145,7 +145,7 @@
       if (!narrow) box.style.gridTemplateRows = ''; else if (keys) box.style.gridTemplateRows = 'auto minmax(0,1fr)'; else {
         const lines = !code ? 0 : own * row + (book ? 0 : sample * small), tight = rest + 3 * row + (sample && !book ? 2 * small : 0);
         const text = page && [...page.children].reduce((h, c) => h + c.offsetHeight + 12, 32 + gap);
-        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? 0.5 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * 0.64))}px minmax(0,1fr)`;
+        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? 0.5 : need.look ? 0.4 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * 0.64))}px minmax(0,1fr)`;
       }
     }
     room();
@@ -237,12 +237,13 @@
     const ta = host.querySelector('textarea'), pre = host.querySelector('pre'), nums = host.querySelector('.nums'), bad = host.querySelector('.row.bad'), now = host.querySelector('.row.now'); let badLine = 0;
     const place = (el, n) => { el.hidden = !n; el.style.top = `calc(var(--row)*${n - 1} + 8px)`; inView(el); };
     const draw = () => { pre.innerHTML = paint(ta.value) + (ta.value.endsWith('\n') || !ta.value ? ' ' : ''); nums.innerHTML = ta.value.split('\n').map((_, i) => `<div class="${i + 1 === badLine ? 'bad' : ''}">${i + 1}</div>`).join(''); place(bad, badLine); };
+    const shift = (a, w, far, word = w.trim()) => { const col = column(ta.value.slice(0, a), word.toLowerCase(), far), q = a + col + w.trim().length; if (col >= far) return false; ta.setSelectionRange(a, a + far - col); document.execCommand('delete'); ta.setSelectionRange(q, q); return true; };
     const type = t => { if (!document.execCommand('insertText', false, t)) { ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } };
     ta.value = value; draw(); byHand(ta);
     ta.addEventListener('input', e => {
       // begin, end, else and until find their column by themselves
-      const p = ta.selectionStart, v = ta.value, a = v.lastIndexOf('\n', p - 1) + 1, w = v.slice(a, p), far = w.search(/\S/), col = far > 0 && e.inputType === 'insertText' ? column(v.slice(0, a), w.trim().toLowerCase(), far) : far;
-      if (col < far) { ta.setSelectionRange(a, a + far - col); document.execCommand('delete'); const q = a + col + w.trim().length; ta.setSelectionRange(q, q); return; }
+      const p = ta.selectionStart, v = ta.value, a = v.lastIndexOf('\n', p - 1) + 1, w = v.slice(a, p), far = w.search(/\S/);
+      if (far > 0 && e.inputType === 'insertText' && !/^\s*(var|type|const)$/i.test(w) && shift(a, w, far)) return;
       badLine = 0; draw(); changed(ta.value);
       const line = v.slice(0, p).split('\n').length - 1, h = parseFloat(getComputedStyle(pre).lineHeight), box = host.firstChild; // the line under the fingers stays in sight
       if ((line + 1) * h + 16 > box.scrollTop + box.clientHeight) box.scrollTop = (line + 1) * h + 16 - box.clientHeight; else if (line * h < box.scrollTop) box.scrollTop = line * h;
@@ -251,21 +252,23 @@
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) { start(); return; }
-      const v = ta.value, a = v.lastIndexOf('\n', ta.selectionStart - 1) + 1, w = v.slice(a, ta.selectionStart);
+      const line = () => { const v = ta.value, a = v.lastIndexOf('\n', ta.selectionStart - 1) + 1; return [a, v.slice(a, ta.selectionStart)]; }; let [a, w] = line();
+      const [, word] = w.match(/^ +((?:var|type|const|begin|else|end[.;]?)$|(?:until|procedure|function|constructor)\b)/i) || []; // on a phone the letters come in whole words
+      if (word && shift(a, w, w.search(/\S/), word)) [a, w] = line();
       type('\n' + w.match(/^ */)[0] + (/\b(begin|var|then|do|else|repeat|type|const|record|class|case .* of)\s*$/i.test(w) ? '  ' : ''));
     });
     return { get value() { return ta.value; }, set(v) { ta.value = v; badLine = 0; draw(); changed(v); }, mark(n) { badLine = n || 0; draw(); }, at(n) { place(now, n); }, get line() { return ta.value.slice(0, ta.selectionStart).split('\n').length - 1; }, lock(on) { ta.readOnly = on; }, focus() { ta.focus({ preventScroll: true }); } };
   }
 
-  // Where a word at the beginning of a line belongs: end under its begin, else under its if
+  // Where a word at the beginning of a line belongs: end under its begin, else under its if, a new part of the program at the edge
   function column(before, word, far) {
-    if (!/^(begin|end[.;]?|else|until)$/.test(word)) return far;
-    if (word === 'end.' || (word === 'begin' && !/\b(begin|record|class)\b/i.test(before))) return 0;
-    const lines = before.replace(/'[^'\n]*'|\{[^}]*\}/g, m => m.replace(/[^\n]/g, '_')).split('\n').filter(x => x.trim()), left = x => x.search(/\S/), last = lines[lines.length - 1] || '';
-    if (word === 'begin') return /\b(then|do|else)\s*$/i.test(last) ? left(last) : /;\s*$/.test(last) && /^\s*(procedure|function|constructor)\b/i.test(last) ? left(last) : far;
+    if (!/^(begin|end[.;]?|else|until|procedure|function|constructor|interface|implementation|var|type|const)$/.test(word)) return far;
+    const lines = before.replace(/'[^'\n]*'|\{[^}]*\}/g, m => m.replace(/[^\n]/g, '_')).split('\n').filter(x => x.trim()), left = x => x.search(/\S/), last = lines[lines.length - 1] || '', open = [];
+    for (const x of lines) for (const [m] of x.matchAll(/\b(begin|case|record|class|repeat|end|until)\b/gi)) if (/end|until/i.test(m)) open.pop(); else open.push(left(x));
     if (word === 'else') { const i = lines.map((x, k) => /\bif\b/i.test(x) && left(x) < far ? k : -1).filter(k => k >= 0).pop(); return i === undefined ? far : left(lines[i]); }
-    const open = []; for (const x of lines) for (const [m] of x.matchAll(/\b(begin|case|record|class|repeat|end|until)\b/gi)) if (/end|until/i.test(m)) open.pop(); else open.push(left(x));
-    return open.length ? Math.min(far, open.pop()) : far;
+    if (word === 'end.' || (!open.length && !/^(end;?|until)$/.test(word))) return 0;
+    if (word === 'begin') return /\b(then|do|else)\s*$/i.test(last) ? left(last) : far;
+    return /^(end;?|until)$/.test(word) ? Math.min(far, open.pop() ?? far) : far;
   }
 
   // How far the typed line follows the sample line. Spaces outside quotes are free.
@@ -279,7 +282,7 @@
   const sampleHTML = (sample, typed) => sample.split('\n').map((s, i) => { const f = typed ? follow(typed[i] || '', s) : { n: 0 }; return `<span class="got">${esc(s.slice(0, f.n))}</span>${f.bad ? `<span class="look">${esc(s[f.n] || ' ')}</span>${esc(s.slice(f.n + 1))}` : esc(s.slice(f.n))}`; }).join('\n');
 
   // ---------- home ----------
-  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party'); onStage.token = null; stage?.settle(); stage?.hush(); };
+  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party'); onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
   const roadLevel = ch => ({ ...levelOf(ch.project, state.runs[ch.n]?.v ?? ch.project.vary?.[2]), name: [`Stop ${ch.n}`, ch.stop], next: ch.n < CHAPTERS.length });
   let talkN = -1;
   function tapped() {
@@ -347,7 +350,7 @@
       <article class="lesson ${p ? 'project' : ''}"><section class="work" id="work"></section>${stageHTML()}</article>`;
     s.warm = false; $('h1').focus({ preventScroll: true }); $('#rule').onclick = () => { if ($('#page')) $('#page .btn').click(); else page(s, 'Back to the program'); };
     if (p) { round(s, p, 0); if (fresh && !ed.value) page(s, 'Start'); return; }
-    const start = () => { round(s, l.rounds[0], 0); page(s, 'Let us type!'); };
+    const start = () => { fingers = false; round(s, l.rounds[0], 0); page(s, 'Let us type!'); };
     if (warm.length) { onStage([{ map: ['..S..'] }], { mode: 'robot' }); steps(s, 'warm'); $('#rule').hidden = true; drill(warm, 'Before we start: what do your fingers remember?', () => { $('#rule').hidden = false; state.at = { ...state.at, [s.id]: 0 }; save(); start(); }); return; }
     if (fresh) { start(); return; }
     const i = Math.min(at || 0, l.rounds.length - 1); round(s, l.rounds[i], i);
@@ -378,7 +381,7 @@
     const me = { peeked: false, again: false, fails: 0, v: r.vary ? r.vary[Math.floor(Math.random() * r.vary.length)] : undefined, fresh: true };
     const follow1 = v => { if (live && $('#smp')) $('#smp').innerHTML = sampleHTML(sample, v.split('\n')); };
     const count = v => { const n = v.split('\n').length; if (n !== need.code) { need.code = n; fit(); } };
-    Object.assign(need, { sample: showIt ? sample.split('\n').length : 0, code: 0, wide: Math.max(...(sample || r.answer).split('\n').map(x => x.length)) }); 
+    Object.assign(need, { sample: showIt ? sample.split('\n').length : 0, code: 0, wide: Math.max(...(sample || r.answer).split('\n').map(x => x.length)), look: !!r.screen });
     ed = editor($('#ed'), done(s.id) && !p ? '' : state.code[key]?.s || '', v => { state.code = { ...state.code, [key]: { t: Date.now(), s: v } }; save(); follow1(v); count(v); }, () => $('#run').click());
     follow1(ed.value); count(ed.value); fit();
     // a long sample goes along with the line that is typed
@@ -423,11 +426,11 @@
       const [prog, there] = programOf(r, src, stage.levels[0]), pad = keyPad(my, src); if (r.demo) logLine(prog.split('\n').map(x => x.trim()).join(' '));
       const res = await perform(prog, there, my, { answer: askChild(my), key: w => pad.next(w), line: n => { if (!r.demo) ed.at(n); } }); pad.end();
       if (my.over || run !== my) return;
-      run = null; idle(); if (r.demo) { res.line = 0; if (res.error) res.error.line = 0; }
+      run = null; idle(); if (r.demo) { res.line = 0; if (res.error) res.error = { line: 0, message: res.error.message.replace(/^The robot does not know the command (\w+).*$/, 'The toolbox has no command `$1` yet.') }; }
       if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
       const w = res.world, c = checkContext(Pascal, simulate, r, src, w, me.v), more = extra ? `<small>Line ${extra.line}: ${tell(extra.msg)}</small>` : '';
       const v = p ? p.check(c) : null; if (p) $('#goals').innerHTML = goals(v.goals);
-      if (w.stop) { const T = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], gate: ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.'], ink: ['Splash!', 'The robot fell into the ink.'] }[w.stop]; failed(T[0], T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
+      if (w.stop) { const T = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], gate: ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.'], ink: ['Splash!', 'The robot fell into the ink.'] }[w.stop]; failed(T[0], w.stop === 'gate' && v?.tip || T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
       const t = p ? v.tip || (w.atGoal ? null : `Not at the end of the road yet.`) : judge(r, c); me.next = c.worst;
       if (t || (p && !v.goals.every(Boolean))) { if (!await dance(stage.no())) return; const help = ++me.fails === 3 && !h ? hint() : ''; note('', `<p>${tell(t || 'Almost there. Look at the list.')}</p>${help}${more}`); return; }
       if (p) won(v, src, w); else { if (r.disk) keepFiles(w.files); if (r.keep) keepFiles({ [r.keep + '.pas']: src }); passed(more); }
@@ -460,7 +463,7 @@
 
   // ---------- warm-up: type from memory ----------
   function drill(ids, title, finished) {
-    const queue = ids.map(id => ({ id, copy: false })); let ok = 0; Object.assign(need, { sample: 0, code: 0, wide: 0 });
+    const queue = ids.map(id => ({ id, copy: false })); let ok = 0; Object.assign(need, { sample: 0, code: 0, wide: 0, look: false });
     const show = first => {
       const q = queue[0], [what, code] = CARDS[q.id];
       $('#work').innerHTML = `<div class="quiz"><div class="task"><p><b>${esc(title)}</b></p><p class="what">${esc(what)}</p></div>${q.copy ? `<div class="sample copy"><span>It is written like this</span><pre>${paint(code)}</pre></div>` : ''}

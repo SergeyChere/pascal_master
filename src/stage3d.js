@@ -313,7 +313,7 @@ function makeStage3D(T) {
       const clear = !(l.book || l.screen || l.sill || l.signal);
       if (l.river) this.river(l);
       if (l.props === 'case') this.pencilCase(l.start.x + ox, l.start.z + oz);
-      if (l.name && this.notes) this.note(l.name, ...(l.sill ? [sx - 1.95, sz - 0.75] : [lo.x + 0.9, lo.z - 0.75]));
+      if (l.name && this.notes) this.note(l.name, ...(l.sill ? [hi.x + 1.1, hi.z - 0.3] : [lo.x + 0.9, lo.z - 0.75]));
       if (l.screen) return;
       if (clear) this.pencil(mid + 0.5, lo.z - (l.river ? 4.2 : 1.9), 0.1, COLORS.red, 3); this.pencil(hi.x + (l.next ? 0.2 : 1.1), hi.z + 1.5, -0.45, COLORS.green, 2.4); if (!l.river) this.sharpener(lo.x - 0.4, hi.z + 1.1);
       this.clip(mid - 0.6, hi.z + 0.95, 0.5);
@@ -445,7 +445,7 @@ function makeStage3D(T) {
       const m = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map: sky, fog: false })); m.position.set(wx, y, z); g.add(m); const bar = (w, h, x, yy) => solid(box(w, h, 0.2, 0.04), '#ffffff', { at: [wx + x, y + yy, z + 0.04], to: g });
       bar(W + 0.36, 0.2, 0, H / 2 + 0.06); bar(W + 0.36, 0.2, 0, -H / 2 - 0.06); bar(0.2, H + 0.3, -W / 2 - 0.06, 0); bar(0.2, H + 0.3, W / 2 + 0.06, 0); solid(box(W + 0.8, 0.12, 0.8, 0.03), COLORS.wood, { at: [wx, 0.3, z + 0.3], to: g });
       for (const s of [-1, 1]) { const q = new T.Group(); q.position.set(wx + s * (W / 2 + 0.14), y, z + 0.1); q.rotation.y = -s * 1.05; g.add(q); solid(box(1.5, H, 0.07, 0.03), '#ffffff', { at: [s * 0.78, 0, 0], to: q }); const p = new T.Mesh(new T.PlaneGeometry(1.24, H - 0.28), flat('#cdeeff')); p.position.set(s * 0.78, 0, 0.042); q.add(p); }
-      l.kit.window = { x: wx, y, z }; for (const s of [-1, 1]) l.box.expandByPoint(new T.Vector3(wx + s * 2.6, y + H / 2, z));
+      l.kit.window = { x: wx, y, z }; for (const s of [-1, 1]) l.box.expandByPoint(new T.Vector3(wx + s * 2.6, y + H / 2, z)); l.box.expandByPoint(new T.Vector3(X + 2, 0, Z));
     }
     ruler(X, Z, n) {
       solid(box(1.0, 0.07, 0.74, 0.012), COLORS.wood, { at: [X, 0.07, Z], fat: 0.008, to: this.world });
@@ -641,6 +641,7 @@ function makeStage3D(T) {
       const r = this.robot, p = r.root.position, era = this.era, w = this.here?.kit.window; let n = 0; r.kick(-3); this.sound('fly'); await this.wait(260); if (era !== this.era) return; r.flying = true; r.hands = 1;
       const smoke = k => { if (!this.quiet && k * 30 > n) { n++; const s = r.root.scale.x; this.puff(p.x + (Math.random() - 0.5) * 0.3 * s, p.y + 0.15 * s, p.z + (Math.random() - 0.5) * 0.3 * s, (Math.random() - 0.5) * s, -s, (Math.random() - 0.5) * s, 0.13 * s, 0.9); } };
       if (!w) { await this.tween(2600, (e, k) => { p.y = 0.05 + k * k * 6; smoke(k); }); return; }
+      this.frameOn('level', this.levels.indexOf(this.here)); // the whole window, please
       await this.tween(1300, (e, k) => { p.y = 0.05 + 1.25 * e; r.tilt.rotation.z = Math.sin(k * 9) * 0.06; smoke(k * 0.4); }); if (era !== this.era) return;
       const a = p.clone(), h = r.root.rotation.y; await this.tween(520, k => { r.root.rotation.y = h + (Math.PI * (h > Math.PI ? 2 : 1) - 0.35 - h) * k; }); if (era !== this.era) return; const b = new T.Vector3(w.x + 0.55, w.y + 0.75, w.z + 0.16); this.sound('hop');
       await this.tween(2600, (e, k) => { const q = k * k * (3 - 2 * k); p.set(a.x + (b.x - a.x) * q + Math.sin(k * 7) * 0.35 * (1 - k), a.y + (b.y - a.y) * q + Math.sin(k * Math.PI) * 0.3, a.z + (b.z - a.z) * Math.min(1, q * 1.15)); r.root.scale.setScalar(1 - 0.9 * q); smoke(0.4 + k * 0.6); }, k => k);

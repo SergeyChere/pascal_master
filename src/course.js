@@ -38,6 +38,7 @@ function reads(c, lines) {
   const got = c.run([], undefined, { files: { 'trip.txt': lines.join('\n') + '\n' } }).world.lines.map(plain);
   return got.length === lines.length && lines.every((s, i) => got[i] === plain(s)) ? null : 'He must read every line of the file aloud, from the first to the last.';
 }
+const stillThere = (c, name, first) => plain(c.world.files[name] || '').startsWith(plain(first)) ? null : 'The old lines are gone! Open the file with `append`, not with `rewrite`.';
 // Do the keys do what they should? { w: 'go', d: 1 (turns right), a: -1, g: 'grab' }
 function steers(c, keys) {
   if (!c.world.keys.length) return 'The robot does not listen to the keys yet: `k := readKey;`';
@@ -1366,7 +1367,7 @@ const CHAPTERS = [
             close(f);
           end.`,
         rounds: [
-          { kind: 'type', task: 'Type the program. The old lines stay, and a new line comes under them.', map: talkOnly, book: true, files: { 'trip.txt': 'Day 1\nI saw a gate.\n' }, file: ['trip.txt', ['Day 1', 'I saw a gate.', 'Day 2']] },
+          { kind: 'type', task: 'Type the program. The old lines stay, and a new line comes under them.', map: talkOnly, book: true, files: { 'trip.txt': 'Day 1\nI saw a gate.\n' }, file: ['trip.txt', ['Day 1', 'I saw a gate.', 'Day 2']], check: c => stillThere(c, 'trip.txt', 'Day 1') },
           {
             kind: 'change', task: 'The robot asks **What did you do today?**, listens and adds your answer to the file `trip.txt`.', map: talkOnly, book: true, disk: true, files: { 'trip.txt': 'Day 1\nI saw a gate.\nDay 2\n' }, answers: () => ['I played chess'],
             check(c) {
@@ -1387,7 +1388,7 @@ const CHAPTERS = [
               end.`,
           },
           {
-            kind: 'memory', task: 'In the file `numbers.txt` stands only the number 0. Add the numbers from **1** to **5**, every number on its own line. Use a loop!', map: talkOnly, book: true, files: { 'numbers.txt': '0\n' }, file: ['numbers.txt', ['0', '1', '2', '3', '4', '5']], uses: { 'for|while|repeat': 1 },
+            kind: 'memory', task: 'In the file `numbers.txt` stands only the number 0. Add the numbers from **1** to **5**, every number on its own line. Use a loop!', map: talkOnly, book: true, files: { 'numbers.txt': '0\n' }, file: ['numbers.txt', ['0', '1', '2', '3', '4', '5']], check: c => stillThere(c, 'numbers.txt', '0'), uses: { 'for|while|repeat': 1 },
             answer: pas`
               var
                 f: text;
@@ -2041,6 +2042,7 @@ function lookAtPicture(picture, dots) {
 }
 function lookAtFile([name, want], files) {
   if (files[name] === undefined) return `There is no file \`${name}\` yet. Look at the name in \`assign\`.`;
+  if (!files[name].trim()) return `The file \`${name}\` is empty. To write into it, put the box of the file first: \`writeln(f, …);\``;
   const got = files[name].split('\n').filter(x => x.trim()), i = want.findIndex((s, k) => plain(got[k] || '') !== plain(s));
   return i >= 0 ? `Line ${i + 1} of the file must be: **${want[i]}**${got[i] ? ` But there stands: **${got[i].slice(0, 30)}**` : ''}` : got.length > want.length ? `The file has ${got.length} lines, but we need only ${want.length}.` : null;
 }

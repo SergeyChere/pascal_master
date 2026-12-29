@@ -375,7 +375,7 @@ const CHAPTERS = [
       },
       {
         id: '4-3', title: 'A Packet of Commands',
-        text: ['After `then` there is place for only **one** command. Do you need more? Put them into a packet: `begin … end;`', 'This `end` has a semicolon. The dot is only for the very last `end.`', '`wait(2);` means: stand still for 2 seconds.'],
+        text: ['After `then` there is room for only **one** command. Do you need more? Put them into a packet: `begin … end;`', 'This `end` has a semicolon. The dot is only for the very last `end.`', '`wait(2);` means: stand still for 2 seconds.'],
         sample: pas`
           begin
             if light = 'red' then
@@ -438,7 +438,7 @@ const CHAPTERS = [
               writeln('Nice to meet you!');
           end.`,
         rounds: [
-          { kind: 'type', task: 'Type the program. Then try many answers: 9, 3 and 40.', map: talkOnly, answers: () => ['9'], check: table([['9', 'You go to school!'], ['3', 'Nice to meet you!', 'You go to school!'], ['40', 'Nice to meet you!', 'You go to school!']]) },
+          { kind: 'type', task: 'Type the program. Then try three answers: 9, 3 and 40.', map: talkOnly, answers: () => ['9'], check: table([['9', 'You go to school!'], ['3', 'Nice to meet you!', 'You go to school!'], ['40', 'Nice to meet you!', 'You go to school!']]) },
           {
             kind: 'change', task: 'The robot asks **Who is there?** and listens. A `cat` **or** a `dog`: he says **Come in!** Everybody else hears **Sorry!**', map: talkOnly, answers: () => ['cat'], check: table([['cat', 'Come in!', 'Sorry!'], ['dog', 'Come in!', 'Sorry!'], ['lion', 'Sorry!', 'Come in!']]),
             answer: pas`
@@ -455,7 +455,7 @@ const CHAPTERS = [
             hint: "Two questions, two pairs of brackets: `(who = 'cat') or (who = 'dog')`",
           },
           {
-            kind: 'memory', task: 'The robot asks for a **number**. Can you throw it with a dice, from **1** to **6**? He says **Yes!** or **No!**', map: talkOnly, answers: () => ['4'], check: table([['3', 'Yes!', 'No!'], ['0', 'No!', 'Yes!'], ['7', 'No!', 'Yes!'], ['1', 'Yes!', 'No!'], ['6', 'Yes!', 'No!']]),
+            kind: 'memory', task: 'The robot asks for a **number**. Is it on a dice, from **1** to **6**? He says **Yes!** or **No!**', map: talkOnly, answers: () => ['4'], check: table([['3', 'Yes!', 'No!'], ['0', 'No!', 'Yes!'], ['7', 'No!', 'Yes!'], ['1', 'Yes!', 'No!'], ['6', 'Yes!', 'No!']]),
             answer: pas`
               var
                 n: integer;
@@ -556,7 +556,7 @@ const CHAPTERS = [
             writeln('Start!');
           end.`,
         rounds: [
-          { kind: 'type', task: 'Type the program. The robot counts like before a rocket start.', map: talkOnly, says: ['5', '4', '3', '2', '1', 'Start!'], uses: { downto: 1 } },
+          { kind: 'type', task: 'Type the program. The robot counts down, like before a rocket flies.', map: talkOnly, says: ['5', '4', '3', '2', '1', 'Start!'], uses: { downto: 1 } },
           {
             kind: 'change', task: 'The **7** times table: he says 7, 14, 21 and so on, up to **70**. Let him count: `i * 7`', map: talkOnly, says: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => String(i * 7)), uses: { for: 1, '*|+': 1 },
             answer: pas`
@@ -726,7 +726,7 @@ const CHAPTERS = [
         rounds: [
           { kind: 'type', task: 'Type the program. The robot learns the new word `turnBack`.', map: ['F.S.o'], uses: { turnback: 2 } },
           {
-            kind: 'change', task: 'A pin on this side, a pin on that side. Grab both and come back to the flag. Use `turnBack` **two times**.', map: ['o.FS..o'], uses: { turnback: 3 },
+            kind: 'change', task: 'One pin on this side, one pin on that side. Grab both and come back to the flag. Use `turnBack` **two times**.', map: ['o.FS..o'], uses: { turnback: 3 },
             answer: pas`
               procedure turnBack;
               begin
@@ -1331,7 +1331,7 @@ const CHAPTERS = [
             hint: 'It is the growing box from the last chapter: `n := 0;` before the loop and `n := n + 1;` in the loop.',
           },
           {
-            kind: 'memory', task: 'The way is written in the file `way.txt`, in every line a number. Read a **number**, drive so far and turn right. Then the next one, to the end of the file.', vary: ['4 2 4', '5 4 5 2 3', '3 3 3', '6 2 3'], map: v => snail(v.split(' ').map(Number)), book: true, files: v => ({ 'way.txt': v.split(' ').join('\n') + '\n' }), uses: { eof: 1 },
+            kind: 'memory', task: 'The way is written in the file `way.txt`, one number in every line. Read a **number**, drive that far and turn right. Then the next one, to the end of the file.', vary: ['4 2 4', '5 4 5 2 3', '3 3 3', '6 2 3'], map: v => snail(v.split(' ').map(Number)), book: true, files: v => ({ 'way.txt': v.split(' ').join('\n') + '\n' }), uses: { eof: 1 },
             always: 'It worked this time, but the file is new every time. Read the numbers from the file.',
             answer: pas`
               var
@@ -1388,7 +1388,7 @@ const CHAPTERS = [
               end.`,
           },
           {
-            kind: 'memory', task: 'In the file `numbers.txt` stands only the number 0. Add the numbers from **1** to **5**, every number on its own line. Use a loop!', map: talkOnly, book: true, files: { 'numbers.txt': '0\n' }, file: ['numbers.txt', ['0', '1', '2', '3', '4', '5']], check: c => stillThere(c, 'numbers.txt', '0'), uses: { 'for|while|repeat': 1 },
+            kind: 'memory', task: 'The file `numbers.txt` has only the number 0. Add the numbers from **1** to **5**, every number on its own line. Use a loop!', map: talkOnly, book: true, files: { 'numbers.txt': '0\n' }, file: ['numbers.txt', ['0', '1', '2', '3', '4', '5']], check: c => stillThere(c, 'numbers.txt', '0'), uses: { 'for|while|repeat': 1 },
             answer: pas`
               var
                 f: text;
@@ -1449,7 +1449,7 @@ const CHAPTERS = [
     lessons: [
       {
         id: '9-1', title: 'Dots of Light',
-        text: ['Here is a big screen: 12 dots in a row, and 8 rows.', "`color('red');` takes a color. `pixel(5, 3);` lights up the dot number 5 in row 3.", 'The colors are red, orange, yellow, green, blue, purple, pink and white.'],
+        text: ['Here is a big screen: 12 dots in a row, and 8 rows.', "`color('red');` takes a color. `pixel(5, 3);` lights up dot number 5 in row 3.", 'The colors are red, orange, yellow, green, blue, purple, pink and white.'],
         sample: pas`
           begin
             color('yellow');
@@ -1737,7 +1737,7 @@ const CHAPTERS = [
       },
       {
         id: '10-2', title: 'A Plan for Objects',
-        text: ['An **object** remembers things and can do things. Its plan is called a `class`.', 'In the plan stands only the name of the command. The command itself comes below: `procedure TDog.Bark;`', '`dog := TDog.Create;` builds a dog from the plan. And now he can `dog.Bark;`'],
+        text: ['An **object** remembers things and can do things. Its plan is called a `class`.', 'In the plan stands only the name of the command. The command itself comes below: `procedure TDog.Bark;`', '`dog := TDog.Create;` builds a dog from the plan. Then `dog.Bark;` makes him bark.'],
         sample: pas`
           type
             TDog = class
@@ -1934,7 +1934,7 @@ const CHAPTERS = [
     ],
     project: {
       id: '10-p', title: 'Take Off',
-      text: ['The window is open. Here the road ends, and the sky begins!', 'Drive to the round start place, **4** steps. Then you need a real plan: `TRocket`. It remembers its `fuel` and has two commands.', '`Fill` adds fuel and says how much there is. `Start` counts from **10** to **1**, and then: `fly;` But with less than **100** fuel he does not start!'],
+      text: ['The window is open. Here the road ends, and the sky begins!', 'Drive to the white circle, the launch pad: **4** steps. Then you need a real plan: `TRocket`. It remembers its `fuel` and has two commands.', '`Fill` adds fuel and says how much there is. `Start` counts from **10** to **1**, and then: `fly;` But with less than **100** fuel he does not start!'],
       goals: ['He has the plan of a rocket: a class', 'He fills in 100 fuel and says it', 'He counts from 10 to 1 and flies'],
       map: ['S....'], exit: [4, 0], sill: true,
       answer: pas`
@@ -1971,7 +1971,7 @@ const CHAPTERS = [
       check(c) {
         const w = c.world, before = w.lines.slice(0, w.flew ? w.flew.said : w.lines.length).map(l => numbers(l)), full = before.findIndex(n => n.some(x => x >= 100)), count = before.flat().slice(-10).join() === '10,9,8,7,6,5,4,3,2,1';
         const plan = c.uses('class') > 0 && c.uses('create') > 0, up = !!w.flew && count && w.atGoal;
-        return { goals: [plan, full >= 0, up], tip: !w.atGoal ? 'The start place is at the end of the road, 4 steps away.' : !plan ? 'First draw the plan: `TRocket = class`. Then build the rocket with `TRocket.Create`.' : full < 0 ? 'The rocket needs 100 fuel. Fill it in, and say how much there is.' : !w.flew ? 'The tank is full! Now `Start` counts from 10 to 1, and then: `fly;`' : !count ? 'Before he flies, he counts every number: 10, 9, 8 and so on, to 1.' : null, robot: { flies: 1 } };
+        return { goals: [plan, full >= 0, up], tip: !w.atGoal ? 'The launch pad is at the end of the road, 4 steps away.' : !plan ? 'First draw the plan: `TRocket = class`. Then build the rocket with `TRocket.Create`.' : full < 0 ? 'The rocket needs 100 fuel. Fill it in, and say how much there is.' : !w.flew ? 'The tank is full! Now `Start` counts from 10 to 1, and then: `fly;`' : !count ? 'Before he flies, he counts every number: 10, 9, 8 and so on, to 1.' : null, robot: { flies: 1 } };
       },
     },
   },
@@ -2003,7 +2003,7 @@ const CARDS = {
   drawer: ['Put 9 into the drawer age of the box pal.', 'pal.age := 9;'], fileBox: ['Make a box f for a file.', 'f: text;'], nameFile: ['The file f gets the name trip.txt', "assign(f, 'trip.txt');"], openNew: ['Open a clean page in the file f.', 'rewrite(f);'],
   writeFile: ['Write Hi into the file f.', "writeln(f, 'Hi');"], shutFile: ['Close the file f.', 'close(f);'], openRead: ['Open the file f to read.', 'reset(f);'], readLine: ['Take the next line of the file f into the box line.', 'readln(f, line);'],
   notEnd: ['A loop: as long as the file f is not at its end. Only the first line.', 'while not eof(f) do'], addEnd: ['Open the file f to add lines at the end.', 'append(f);'],
-  colorGreen: ['Take the color green.', "color('green');"], pixel: ['Light up the dot number 4 in row 2.', 'pixel(4, 2);'], twoBoxes: ['Make two number boxes, x and y, in one line.', 'x, y: integer;'],
+  colorGreen: ['Take the color green.', "color('green');"], pixel: ['Light up dot number 4 in row 2.', 'pixel(4, 2);'], twoBoxes: ['Make two number boxes, x and y, in one line.', 'x, y: integer;'],
   charBox: ['Make a box k for one letter.', 'k: char;'], key: ['Wait for a key and put it into the box k.', 'k := readKey;'], untilQ: ['The last line of the loop repeat: stop when k is q.', "until k = 'q';"], caseK: ['Look into the box k and choose a line. Only the first line.', 'case k of'], caseW: ['A line inside case: on the key w drive 1 step.', "'w': go(1);"],
   progName: ['The program gets the name Party. The first line, please!', 'program Party;'], constant: ['The constant size is 5.', 'size = 5;'], create: ['Build a dog from the plan TDog and put it into the box dog.', 'dog := TDog.Create;'], doIt: ['The object dog does its command Bark.', 'dog.Bark;'],
   askPig: ['Put 5 into the piggy bank pig with its command Put.', 'pig.Put(5);'], usesTools: ['Take the toolbox Tools into your program.', 'uses Tools;'],

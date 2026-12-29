@@ -1,0 +1,73 @@
+// ===== The flat robot: icons for the parts, and the robot for devices without 3D =====
+// The picture is 420 x 470. ghost = the pen drawing, full = the real part, box = the frame for an icon.
+const STEEL = '#a9b8de', TYRE = '#3b4686';
+const rings = (d, w) => `<path d="${d}" fill="none" stroke="var(--ol)" stroke-width="${w + 8}"/><path d="${d}" fill="none" stroke="#cfd8f2" stroke-width="${w}"/><path d="${d}" fill="none" stroke="#8f9fce" stroke-width="${w}" stroke-dasharray="4 9" stroke-linecap="butt"/>`;
+const hand = '<path d="M-19 3 L-30 -22 Q-33 -31 -25 -33 Q-18 -34 -15 -26 L-10 -14 L-9 -36 Q-8 -45 0 -45 Q8 -45 9 -36 L10 -14 L16 -25 Q20 -33 27 -31 Q34 -28 31 -20 L20 4 Q17 20 0 20 Q-17 20 -19 3Z"';
+const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${TYRE}"/><circle cx="${x}" cy="${y}" r="${r - 7}" fill="none" stroke="#6573c0" stroke-width="4" stroke-dasharray="7 7"/><circle cx="${x}" cy="${y}" r="${r * 0.46}" fill="#ffc83a"/><circle cx="${x}" cy="${y}" r="3.5" fill="var(--ol)" stroke="none"/>`;
+const booster = '<path d="M84 354 Q98 420 112 354Z" fill="#ffb224"/><path d="M91 354 Q98 392 105 354Z" fill="#fff0a8" stroke="none"/><path d="M84 332 H112 L121 354 H75Z" fill="' + STEEL + '"/><path d="M79 250 Q98 198 117 250 V332 H79Z" fill="#ee4650"/><path d="M104 226 Q113 236 117 250 V332 H102Z" fill="#b92533" opacity=".55" stroke="none"/><path d="M79 266 H117 V284 H79Z" fill="#fff"/><path d="M88 238 Q91 229 96 224" fill="none" stroke="#fff" opacity=".8"/>';
+const boosterGhost = '<path d="M84 332 H112 L121 354 H75Z"/><path d="M79 250 Q98 198 117 250 V332 H79Z"/><path class="ln" d="M79 266 H117 M79 284 H117"/>';
+const heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'].flatMap((r, y) => [...r].map((c, x) => c === '#' ? `M${163 + x * 7.2} ${250 + y * 7.2}h7.4v7.4h-7.4z` : '')).join('');
+
+const ART = {
+  head: {
+    box: [106, 82, 210, 146], tint: '#ff8a2a',
+    ghost: '<path d="M188 200 V222 H234 V200"/><rect x="110" y="128" width="22" height="36" rx="8"/><rect x="290" y="125" width="22" height="36" rx="8"/><path d="M146 92 L274 88 Q290 88 292 103 L298 184 Q299 200 283 201 L141 204 Q125 204 126 188 L130 107 Q131 93 146 92Z"/><rect x="166" y="163" width="90" height="26" rx="12"/>',
+    full: `<path d="M187 198 V222 H235 V198Z" fill="${STEEL}"/><path d="M188 211 H234" fill="none"/><rect x="110" y="128" width="22" height="36" rx="8" fill="${STEEL}"/><rect x="290" y="125" width="22" height="36" rx="8" fill="${STEEL}"/>
+      <path d="M146 92 L274 88 Q290 88 292 103 L298 184 Q299 200 283 201 L141 204 Q125 204 126 188 L130 107 Q131 93 146 92Z" fill="#ff8a2a"/><path d="M264 90 L274 90 Q288 90 290 103 L296 184 Q297 198 283 199 L226 200 Q292 168 264 90Z" fill="#dd6207" opacity=".5" stroke="none"/><path d="M144 122 L145 112 Q146 106 153 106 L176 105" fill="none" stroke="#fff" stroke-width="6" opacity=".8"/>
+      <rect x="166" y="163" width="90" height="26" rx="12" fill="#26306b"/><path d="M182 170 V182 M196 170 V182 M210 170 V182 M224 170 V182 M239 170 V182" fill="none" stroke="#ffe2b8" stroke-width="5"/>`,
+  },
+  body: {
+    box: [108, 208, 206, 170], tint: '#19b6ad',
+    ghost: '<path d="M134 220 L288 218 Q304 218 304 234 L299 354 Q298 370 283 370 L137 371 Q122 371 121 355 L117 236 Q117 220 134 220Z"/><rect x="135" y="322" width="46" height="34" rx="5"/><rect x="188" y="322" width="46" height="34" rx="5"/><rect x="241" y="322" width="46" height="34" rx="5"/>',
+    full: `<path d="M134 220 L288 218 Q304 218 304 234 L299 354 Q298 370 283 370 L137 371 Q122 371 121 355 L117 236 Q117 220 134 220Z" fill="#19b6ad"/><path d="M280 220 L288 220 Q302 220 302 234 L297 354 Q296 368 283 368 L212 369 Q318 330 280 220Z" fill="#067f79" opacity=".45" stroke="none"/><path d="M130 262 L129 240 Q129 232 137 232 L146 232" fill="none" stroke="#fff" stroke-width="5" opacity=".75"/>
+      ${[['x', 135], ['y', 188], ['z', 241]].map(([t, x]) => `<rect x="${x}" y="322" width="46" height="34" rx="5" fill="#8fe6df"/><circle cx="${x + 23}" cy="348" r="2.6" fill="var(--ol)" stroke="none"/><text x="${x + 23}" y="340" class="drawer">${t}</text>`).join('')}`,
+  },
+  brain: {
+    box: [136, 18, 152, 84], tint: '#ff7fa8',
+    ghost: '<path d="M150 88 C146 42 182 26 212 26 C242 26 278 40 274 85"/><path d="M174 84 C158 82 158 68 170 64 C168 50 186 44 196 50 C204 40 222 40 228 50 C242 44 256 52 253 64 C266 68 264 83 250 84Z"/><rect x="143" y="83" width="137" height="13" rx="6"/>',
+    full: `<path d="M150 88 C146 42 182 26 212 26 C242 26 278 40 274 85Z" fill="#c9ecff"/><path d="M174 84 C158 82 158 68 170 64 C168 50 186 44 196 50 C204 40 222 40 228 50 C242 44 256 52 253 64 C266 68 264 83 250 84Z" fill="#ff7fa8"/><path d="M212 44 V82 M196 50 C190 58 198 66 205 62 M228 50 C236 58 226 68 219 63 M178 74 C186 68 194 74 192 83 M246 72 C238 66 230 73 232 83" fill="none" stroke-width="3"/><path d="M163 62 C167 46 180 38 192 36" fill="none" stroke="#fff" stroke-width="6"/><rect x="143" y="83" width="137" height="13" rx="6" fill="${STEEL}"/>`,
+  },
+  eyes: {
+    box: [144, 92, 126, 72], tint: '#58b4ff',
+    ghost: '<circle cx="178" cy="133" r="24"/><circle cx="243" cy="130" r="18"/>',
+    full: '<g class="blink"><circle cx="178" cy="133" r="24" fill="#fff"/><circle cx="182" cy="135" r="13" fill="#2f9df4" stroke-width="3"/><circle cx="183" cy="136" r="6" fill="#1d2558" stroke="none"/><circle cx="178" cy="130" r="4" fill="#fff" stroke="none"/><circle cx="243" cy="130" r="18" fill="#fff"/><circle cx="246" cy="132" r="9.5" fill="#2f9df4" stroke-width="3"/><circle cx="247" cy="133" r="4.5" fill="#1d2558" stroke="none"/><circle cx="243" cy="128" r="3" fill="#fff" stroke="none"/></g><path d="M229 105 Q244 97 258 106" fill="none" stroke-width="6"/>',
+  },
+  wheels: {
+    box: [106, 366, 210, 90], tint: '#6573c0',
+    ghost: '<path d="M146 370 H276 L292 394 H130Z"/><circle cx="148" cy="419" r="31"/><circle cx="274" cy="419" r="31"/><circle cx="211" cy="425" r="25"/>',
+    full: `<path d="M146 370 H276 L292 394 H130Z" fill="${STEEL}"/>${wheel(148, 419, 31)}${wheel(274, 419, 31)}${wheel(211, 425, 25)}`,
+  },
+  arms: {
+    box: [14, 140, 122, 130], tint: '#ffc83a',
+    ghost: `<path d="M122 240 C96 254 82 238 70 212 L52 222 C68 258 92 276 122 262"/><path d="M299 240 C338 250 362 274 361 312 L339 312 C340 288 326 270 299 262"/><g transform="translate(58 200) rotate(-12)">${hand}/></g><g transform="translate(350 330) rotate(184)">${hand}/></g>`,
+    full: `${rings('M122 251 C92 264 74 246 62 216', 14)}${rings('M299 251 C332 260 351 282 350 312', 14)}<g transform="translate(58 200) rotate(-12)">${hand} fill="#ffc83a"/><path d="M-8 6 Q0 11 8 6" fill="none" stroke-width="3"/></g><g transform="translate(350 330) rotate(184)">${hand} fill="#ffc83a"/><path d="M-8 6 Q0 11 8 6" fill="none" stroke-width="3"/></g>`,
+  },
+  antenna: {
+    box: [286, 10, 100, 126], tint: '#f0434b',
+    ghost: '<path class="ln" d="M302 126 L316 104 L306 86 L322 70 L328 58"/><circle cx="330" cy="44" r="14"/><path class="ln" d="M350 28 Q362 44 350 60 M362 18 Q380 44 362 70"/>',
+    full: '<path d="M302 126 L316 104 L306 86 L322 70 L328 58" fill="none" stroke-width="6"/><circle cx="330" cy="44" r="14" fill="#f0434b"/><path d="M323 41 Q325 35 331 35" fill="none" stroke="#fff"/><g class="waves"><path d="M350 28 Q362 44 350 60" fill="none" stroke="#7b5ce0" stroke-width="5"/><path d="M362 18 Q380 44 362 70" fill="none" stroke="#7b5ce0" stroke-width="5"/></g>',
+  },
+  battery: {
+    box: [243, 228, 56, 90], tint: '#42c26b',
+    ghost: '<rect x="262" y="236" width="16" height="10" rx="3"/><rect x="251" y="245" width="38" height="64" rx="8"/>',
+    full: `<rect x="262" y="236" width="16" height="10" rx="3" fill="${STEEL}"/><rect x="251" y="245" width="38" height="64" rx="8" fill="#f4f6ff"/><path d="M257 292 h26 v11 h-26z M257 277 h26 v11 h-26z M257 262 h26 v11 h-26z" fill="#42c26b" stroke="none"/><path d="M275 252 L261 279 H270 L266 301 L281 273 H272Z" fill="#ffd83a" stroke-width="3"/>`,
+  },
+  screen: {
+    box: [128, 228, 118, 90], tint: '#4a57b8',
+    ghost: '<rect x="136" y="236" width="104" height="74" rx="10"/><rect x="145" y="245" width="86" height="56" rx="5"/>',
+    full: `<rect x="136" y="236" width="104" height="74" rx="10" fill="#4a57b8"/><rect x="145" y="245" width="86" height="56" rx="5" fill="#141b4d"/><path d="${heart}" fill="#ff6b9a" stroke="none"/>`,
+  },
+  jet: {
+    box: [66, 206, 64, 200], tint: '#ee4650',
+    ghost: `${boosterGhost}<g transform="matrix(-1 0 0 1 421 0)">${boosterGhost}</g>`,
+    full: `<g class="fly">${booster}<g transform="matrix(-1 0 0 1 421 0)">${booster}</g></g>`,
+  },
+};
+const ORDER = ['jet', 'antenna', 'wheels', 'body', 'screen', 'battery', 'arms', 'head', 'brain', 'eyes'];
+
+// the pale colour of a drawing: a little marker on white and on night paper
+const blend = (tint, paper) => '#' + [1, 3, 5].map(i => Math.round(parseInt(tint.slice(i, i + 2), 16) * 0.23 + parseInt(paper.slice(i, i + 2), 16) * 0.77).toString(16).padStart(2, '0')).join('');
+const ghost = id => `<g class="ghost" style="--g:${blend(ART[id].tint, '#ffffff')}">${ART[id].ghost}</g>`;
+const full = id => `<g class="full">${ART[id].full}</g>`;
+const robotSVG = got => `<svg viewBox="0 0 420 470" class="robot" aria-hidden="true">${ORDER.map(id => got.has(id) ? full(id) : ghost(id)).join('')}</svg>`;
+const partSVG = (id, got) => `<svg viewBox="${ART[id].box.join(' ')}" class="part" aria-hidden="true">${got ? full(id) : ghost(id)}</svg>`;

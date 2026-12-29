@@ -1,0 +1,17 @@
+{
+  "name": "robot-road",
+  "version": "2.1.0",
+  "private": true,
+  "description": "A Pascal course for children with a 3D robot",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/course.mjs && node test/fpc.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/golos-text": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/shantell-sans": "^6.0.1",
+    "three": "0.160.0"
+  }
+}

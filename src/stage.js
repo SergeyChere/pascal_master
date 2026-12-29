@@ -1,0 +1,81 @@
+// ===== What every stage can do: small animations, driving, the speech bubble =====
+// Two stages share this: Stage3D (three.js) and StageFlat (a simple picture, for devices without 3D).
+const boing = k => k === 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * 9.4); // runs past the end and comes back, like a spring
+
+class StageBase {
+  constructor() {
+    this.el = document.createElement('div'); this.el.className = 'stage-in';
+    this.bubble = document.createElement('div'); this.bubble.className = 'say'; this.bubble.hidden = true; this.bubble.setAttribute('aria-live', 'polite');
+    this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.phrase = 0; this.chat = 0; this.rest = 0;
+    this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (window.IntersectionObserver) new IntersectionObserver(e => { this.away = !e[e.length - 1].isIntersecting; }).observe(this.el); // out of sight: no need to draw
+    const loop = t => { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016); this.last = t; if (this.el.isConnected) { this.stepMoves(dt); this.frame(dt, t / 1000); this.placeBubble(); } };
+    requestAnimationFrame(loop);
+  }
+  attach(host) { host.prepend(this.el); this.el.append(this.bubble); this.resize?.(); }
+  tween(ms, fn, ease = k => k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)) {
+    return new Promise(done => this.moves.push({ t: 0, ms: Math.max(1, ms), fn, ease, done }));
+  }
+  wait(ms) { return this.tween(ms, this.nothing); }
+  nothing() {}
+  stepMoves(dt) {
+    this.chat -= dt * 1000 * this.speed; this.talking = this.chat > 0;
+    this.rest = this.talking || this.listening || this.moves.some(m => m.fn !== this.nothing) ? 0 : this.rest + dt; // how long he has done nothing
+    for (const m of [...this.moves]) { m.t += dt * 1000 * this.speed; const k = Math.min(1, m.t / m.ms); m.fn(m.ease(k), k); if (k === 1) { this.moves.splice(this.moves.indexOf(m), 1); m.done(); } }
+  }
+  // Jump to the end of everything that is moving. A long move that was waiting sees a new era and stops
+  settle() { this.era++; this.quiet = true; for (const m of this.moves.splice(0)) { m.fn(m.ease(1), 1); m.done(); } this.quiet = false; Sound.motor(0); }
+  sound(name, ...a) { if (!this.quiet) Sound.play(name, ...a); }
+
+  // One smooth drive of d squares: speeds up, rolls and, if nothing is in the way, slows down
+  async drive(d, brake, move, step) {
+    const V = 1 / 400, A = Math.min(240, d * 400), B = brake ? A : 0, all = d / V + (A + B) / 2; let seen = 0;
+    await this.tween(all, k => {
+      const t = k * all, left = all - t, s = k === 1 ? d : t < A ? V * t * t / (2 * A) : left < B ? d - V * left * left / (2 * B) : V * (t - A / 2);
+      while (seen + 0.5 <= s && seen < d) step(++seen);
+      move(s); if (!this.quiet) Sound.motor(t < A ? t / A : left < B ? left / B : 1);
+    }, k => k);
+    Sound.motor(0);
+  }
+  async go(res) {
+    const era = this.era, path = res.path.map(s => ({ ...s, x: s.x + this.offset.x, z: s.z + this.offset.z })), ink = res.stop === 'ink'; let i = 0, n = 0;
+    while (i < path.length) { // a gate cuts the road into two drives
+      if (path[i].gate) { await this.openGate(path[i].x, path[i].z); if (era !== this.era) return; }
+      let j = i + 1; while (j < path.length && !path[j].gate) j++;
+      const last = j === path.length, from = this.spot(), to = path[j - 1], d = j - i, way = [(to.x - from.x) / d, (to.z - from.z) / d], first = i, base = n;
+      await this.drive(ink && last ? d - 0.55 : d, !(last && res.stop), s => this.moveTo(from.x + way[0] * s, from.z + way[1] * s), k => { const q = path[first + k - 1]; this.mark(base + k, q.x, q.z); this.sound('step', base + k); });
+      if (era !== this.era) return;
+      n += d; i = j;
+    }
+    if (res.stop) await this.crash(res.stop, path.length > 0);
+  }
+
+  // Says a phrase and waits until it is read. False: another phrase came in between
+  async say(text, hold = 500 + Math.min(1700, String(text).length * 45), mute = false) {
+    const me = ++this.phrase, on = !!String(text).trim();
+    this.bubble.textContent = text; this.bubble.hidden = !on; this.chat = on ? Math.min(hold, 300 + String(text).length * 50) : 0;
+    if (on) { this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop'); this.nod?.(); if (!mute) this.sound('talk', text, this.speed); }
+    await this.wait(hold); return me === this.phrase;
+  }
+  hush() { this.phrase++; this.bubble.hidden = true; this.chat = 0; }
+  // The robot waits for an answer
+  listen(on) { this.listening = on; if (on) this.sound('ask'); }
+
+  // Puts several maps one after another, so that they make one long road
+  layout() {
+    let prev = null;
+    for (const l of this.levels) {
+      const find = q => { for (let z = 0; z < l.map.length; z++) { const x = l.map[z].search(q); if (x >= 0) return { x, z }; } };
+      l.start = find(/S/); l.w = Math.max(...l.map.map(r => r.length)); l.end = find(/[EF]/) || { x: l.map[l.start.z].length - 1, z: l.start.z }; l.dirIndex = DIRS[l.dir || 'E'];
+      l.offset = prev ? { x: prev.offset.x + prev.end.x + 2 - l.start.x, z: prev.offset.z + prev.end.z - l.start.z } : { x: 0, z: 0 };
+      prev = l;
+    }
+  }
+  placeBubble() {
+    if (this.bubble.hidden) return;
+    const p = this.headOnScreen(), W = this.el.clientWidth, w = this.bubble.offsetWidth, h = this.bubble.offsetHeight;
+    const x = Math.max(8, Math.min(W - w - 8, p.x - w / 2)), y = Math.max(8, p.y - h - 14);
+    this.bubble.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    this.bubble.style.setProperty('--tail', Math.max(18, Math.min(w - 18, p.x - x)).toFixed(1) + 'px');
+  }
+}

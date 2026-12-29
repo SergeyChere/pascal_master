@@ -1,0 +1,15 @@
+import { createRequire } from 'module';
+const Pascal = createRequire(import.meta.url)('../src/pascal.js');
+const E = {
+ 'no ;': `begin\n  go(2)\n  turnLeft;\nend.`, 'typo writln': `begin\n  writln('a');\nend.`, 'open quote': `begin\n  writeln('Hello);\nend.`, 'no quotes': `begin\n  writeln(Hello);\nend.`,
+ 'no quotes 2': `begin\n  writeln(Hello friend);\nend.`, 'double quotes': `begin\n  writeln("Hello");\nend.`, 'no dot': `begin\n  go(1);\nend`, 'end;': `begin\n  go(1);\nend;`, 'no end': `begin\n  go(1);\n`, 'no begin': `  go(1);\nend.`, 'bgin': `bgin\n  go(1);\nend.`,
+ 'go': `begin\n  go;\nend.`, 'go 3': `begin\n  go 3;\nend.`, 'go()': `begin\n  go();\nend.`, "go('3')": `begin\n  go('3');\nend.`, 'go(1,2)': `begin\n  go(1,2);\nend.`, 'turnLeft(1)': `begin\n  turnLeft(1);\nend.`, 'turn left': `begin\n  turn left;\nend.`, 'left': `begin\n  left;\nend.`, 'turnleft ok': `begin\n  turnleft; TURNRIGHT; Go(2);\nend.`, 'turnLetf': `begin\n  turnLetf;\nend.`, 'say': `begin\n  say('hi');\nend.`, 'forward': `begin\n  forward(3);\nend.`,
+ 'bracket': `begin\n  go(3;\nend.`, 'bracket line': `begin\n  writeln('a'\nend.`, 'extra )': `begin\n  go(3));\nend.`, 'colon': `begin\n  go(3):\nend.`, 'no comma': `var a: integer;\nbegin\n  writeln('a' a);\nend.`,
+ '=': `var a: integer;\nbegin\n  a = 5;\nend.`, ': =': `var a: integer;\nbegin\n  a : = 5;\nend.`, 'no box': `begin\n  a := 5;\nend.`, 'typo box': `var name: string;\nbegin\n  nmae := 'Max';\nend.`, 'typo box 2': `var steps: integer;\nbegin\n  steps := 3;\n  go(step);\nend.`,
+ 'text in number': `var a: integer;\nbegin\n  a := '5';\nend.`, 'words in number': `var a: integer;\nbegin\n  a := 'five';\nend.`, 'number in words': `var s: string;\nbegin\n  s := 5;\nend.`, 'slash': `var a: integer;\nbegin\n  a := 5 / 2;\nend.`,
+ 'int': `var a: int;\nbegin\nend.`, 'intger': `var a: intger;\nbegin\nend.`, 'no colon': `var a integer;\nbegin\nend.`, 'two words': `var my name: string;\nbegin\nend.`, 'forgot begin': `var\n  a: integer;\n  a := 5;\nend.`, 'var inside': `begin\n  var a: integer;\nend.`,
+ 'add': `var a: integer;\nbegin\n  writeln('a' + a);\nend.`, 'random lost': `begin\n  random(6);\nend.`, 'box alone': `var a: integer;\nbegin\n  a;\nend.`, 'zero': `var a: integer;\nbegin\n  writeln(5 div a);\nend.`, 'readln text': `begin\n  readln('How are you');\nend.`, 'apostrophe': `begin\n  writeln('I'm here');\nend.`,
+ 'russian keyboard': `begin\n  цкшеудт('a');\nend.`, 'russian go': `begin\n  пщ(3);\nend.`, 'russian letter': `begin\n  writеln('a');\nend.`, 'empty': ``, 'after end': `begin\n  go(1);\nend.\ngo(2);`, 'two commands': `begin\n  go(1) go(2);\nend.`, 'dot instead ;': `begin\n  go(1).\nend.`, 'write ln': `begin\n  write ln('a');\nend.`,
+};
+for (const [n, s] of Object.entries(E)) { const r = Pascal.test(s); let note = ''; try { const c = Pascal.compile(s); note = c.note ? ` [note ${c.note.line}: ${c.note.msg}]` : ''; } catch {}
+  console.log(`${n.padEnd(18)} ${r.error ? r.error.line + ': ' + r.error.message : 'ok ' + JSON.stringify(r.out) + ' ' + r.acts.map(a => a.act + (a.n ?? '')).join(',')}${note}`); }

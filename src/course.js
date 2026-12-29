@@ -325,7 +325,7 @@ const CHAPTERS = [
       },
       {
         id: '4-2', title: 'Or Else',
-        text: ["Look, a traffic light! `light` tells the robot its colour: `'red'` or `'green'`.", '`else` means: in the other case. So the robot always does **one** of the two commands.', 'There is **no semicolon** before `else`.'],
+        text: ["Look, a traffic light! `light` tells the robot its color: `'red'` or `'green'`.", '`else` means: in the other case. So the robot always does **one** of the two commands.', 'There is **no semicolon** before `else`.'],
         sample: pas`
           begin
             if light = 'green' then
@@ -335,7 +335,7 @@ const CHAPTERS = [
           end.`,
         rounds: [
           {
-            kind: 'type', task: 'Type the program. The light has a new colour every time. Run it a few times!', map: ['S.L.F'], free: true, vary: ['red', 'green'], lights: v => [v],
+            kind: 'type', task: 'Type the program. The light has a new color every time. Run it a few times!', map: ['S.L.F'], free: true, vary: ['red', 'green'], lights: v => [v],
             check(c) {
               const R = c.runOn('red').world, G = c.runOn('green').world;
               return !G.atGoal || G.stop ? 'The light is green: he must drive to the flag.' : R.log.includes('go') ? 'The light is red: he must stay where he is.' : !said(R, 'I wait') ? 'The light is red: he says **I wait**' : said(G, 'I wait') ? 'The light is green: he just drives and says nothing.' : null;
@@ -558,7 +558,7 @@ const CHAPTERS = [
         rounds: [
           { kind: 'type', task: 'Type the program. The robot counts like before a rocket start.', map: talkOnly, says: ['5', '4', '3', '2', '1', 'Start!'], uses: { downto: 1 } },
           {
-            kind: 'change', task: 'The table of **7**: he says 7, 14, 21 and so on, up to **70**. Let him count: `i * 7`', map: talkOnly, says: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => String(i * 7)), uses: { for: 1, '*|+': 1 },
+            kind: 'change', task: 'The **7** times table: he says 7, 14, 21 and so on, up to **70**. Let him count: `i * 7`', map: talkOnly, says: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => String(i * 7)), uses: { for: 1, '*|+': 1 },
             answer: pas`
               var
                 i: integer;
@@ -1408,7 +1408,7 @@ const CHAPTERS = [
     ],
     project: {
       id: '8-p', title: 'Trip Diary',
-      text: ['Every traveller has a diary. The robot wants one too!', 'He drives past **three things**. `look` tells him what stands beside him. He writes each thing into the file `trip.txt`.', 'Then he opens the file again and reads the whole diary aloud. After that he drives to the end of the road.'],
+      text: ['Every traveler has a diary. The robot wants one too!', 'He drives past **three things**. `look` tells him what stands beside him. He writes each thing into the file `trip.txt`.', 'Then he opens the file again and reads the whole diary aloud. After that he drives to the end of the road.'],
       goals: ['He writes all three things into trip.txt', 'He reads the diary aloud', 'He gets to the end of the road'],
       vary: ['flower dice leaf', 'coin candy flower', 'button leaf dice', 'candy coin button'], things: v => v.split(' '), files: {}, book: 'road',
       map: ['  t t t', 'S.......'], exit: [7, 1],
@@ -1449,7 +1449,7 @@ const CHAPTERS = [
     lessons: [
       {
         id: '9-1', title: 'Dots of Light',
-        text: ['Here is a big screen: 12 dots in a row, and 8 rows.', "`color('red');` takes a colour. `pixel(5, 3);` lights up the dot number 5 in row 3.", 'The colours are red, orange, yellow, green, blue, purple, pink and white.'],
+        text: ['Here is a big screen: 12 dots in a row, and 8 rows.', "`color('red');` takes a color. `pixel(5, 3);` lights up the dot number 5 in row 3.", 'The colors are red, orange, yellow, green, blue, purple, pink and white.'],
         sample: pas`
           begin
             color('yellow');
@@ -1491,7 +1491,7 @@ const CHAPTERS = [
               end.`,
           },
         ],
-        hint: 'First the colour, then the dots: `color(\'red\');` and `pixel(6, 2);`',
+        hint: 'First the color, then the dots: `color(\'red\');` and `pixel(6, 2);`',
         cards: ['colorGreen', 'pixel'],
       },
       {
@@ -2003,7 +2003,7 @@ const CARDS = {
   drawer: ['Put 9 into the drawer age of the box pal.', 'pal.age := 9;'], fileBox: ['Make a box f for a file.', 'f: text;'], nameFile: ['The file f gets the name trip.txt', "assign(f, 'trip.txt');"], openNew: ['Open a clean page in the file f.', 'rewrite(f);'],
   writeFile: ['Write Hi into the file f.', "writeln(f, 'Hi');"], shutFile: ['Close the file f.', 'close(f);'], openRead: ['Open the file f to read.', 'reset(f);'], readLine: ['Take the next line of the file f into the box line.', 'readln(f, line);'],
   notEnd: ['A loop: as long as the file f is not at its end. Only the first line.', 'while not eof(f) do'], addEnd: ['Open the file f to add lines at the end.', 'append(f);'],
-  colorGreen: ['Take the colour green.', "color('green');"], pixel: ['Light up the dot number 4 in row 2.', 'pixel(4, 2);'], twoBoxes: ['Make two number boxes, x and y, in one line.', 'x, y: integer;'],
+  colorGreen: ['Take the color green.', "color('green');"], pixel: ['Light up the dot number 4 in row 2.', 'pixel(4, 2);'], twoBoxes: ['Make two number boxes, x and y, in one line.', 'x, y: integer;'],
   charBox: ['Make a box k for one letter.', 'k: char;'], key: ['Wait for a key and put it into the box k.', 'k := readKey;'], untilQ: ['The last line of the loop repeat: stop when k is q.', "until k = 'q';"], caseK: ['Look into the box k and choose a line. Only the first line.', 'case k of'], caseW: ['A line inside case: on the key w drive 1 step.', "'w': go(1);"],
   progName: ['The program gets the name Party. The first line, please!', 'program Party;'], constant: ['The constant size is 5.', 'size = 5;'], create: ['Build a dog from the plan TDog and put it into the box dog.', 'dog := TDog.Create;'], doIt: ['The object dog does its command Bark.', 'dog.Bark;'],
   askPig: ['Put 5 into the piggy bank pig with its command Put.', 'pig.Put(5);'], usesTools: ['Take the toolbox Tools into your program.', 'uses Tools;'],
@@ -2034,7 +2034,7 @@ function checkContext(Pascal, simulate, r, src, world, v) {
   };
 }
 const INKS = { r: 'red', o: 'orange', y: 'yellow', g: 'green', b: 'blue', u: 'purple', k: 'pink', w: 'white' };
-// The dots of a picture: 'x,y' -> colour
+// The dots of a picture: 'x,y' -> color
 const dotsOf = picture => new Map(picture.flatMap((row, y) => [...row].flatMap((c, x) => INKS[c] ? [[`${x + 1},${y + 1}`, INKS[c]]] : [])));
 function lookAtPicture(picture, dots) {
   const want = dotsOf(picture), miss = [...want].find(([k]) => !dots.has(k)), extra = [...dots.keys()].find(k => !want.has(k)), other = [...want].find(([k, c]) => dots.get(k) !== c), at = k => `(${k.replace(',', ', ')})`;

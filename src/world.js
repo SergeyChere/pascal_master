@@ -1,7 +1,7 @@
 // ===== The desk: a small map the robot drives on =====
 // Map letters, roads: S start, F flag, E way out, . road, = ruler bridge, G gate, L traffic light, A arrow sign, o a pin to grab, p road with a pin next to it
 // In the way: # eraser, X toy brick. Beside the road: l lamp, t a thing to look at. Space = no road (next to a bridge it is ink)
-// A level can also have: lights (a colour for every second, the last one stays), arrow, signal (words of the radio tower), secret (opens the gate),
+// A level can also have: lights (a color for every second, the last one stays), arrow, signal (words of the radio tower), secret (opens the gate),
 // things (names for the letters t), files, screen, picture (what must shine on the screen), units (toolboxes)
 const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1], DIRS = { E: 0, S: 1, W: 2, N: 3 };
 

@@ -84,6 +84,7 @@ The browser tests go through the whole course like a child does. They need Pytho
 pip install playwright && playwright install chromium
 python test/walk.py          # every lesson, project and the Big Run (add "phone", "flat" or chapter numbers)
 python test/hands.py         # typing, locked steps, no pasting, peeking, the warm-up over several days
+python test/places.py        # keys, files that stay until the next lesson, own toolboxes
 python test/sizes.py         # every screen in twelve window sizes: nothing scrolls, nothing sticks out
 python test/sound.py         # sounds
 python test/cloud.py         # two devices with one Claude account

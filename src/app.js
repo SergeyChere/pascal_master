@@ -212,7 +212,7 @@
   }
   function stopRun() { if (!run) return; run.over = true; run.stopAsk?.(); run = null; stage?.settle(); stage?.hush(); }
 
-  // ---------- colours in the code ----------
+  // ---------- colors in the code ----------
   const RX = /(\/\/.*|\{[^}]*\}?|\(\*[\s\S]*?(?:\*\)|$))|('(?:[^'\n]|'')*'?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z_0-9]*)|([\s\S])/g;
   const FN = new Set([...Pascal.PROCS, ...Pascal.FUNCS, ...Object.keys(Pascal.TYPES), ...Object.keys(Pascal.ROBOT), ...Object.keys(Pascal.SENSES)]);
   const paint = src => src.replace(RX, (m, c, s, n, w) => { const l = w?.toLowerCase(), k = c ? 'c' : s ? 's' : n ? 'n' : w ? (Pascal.KW.has(l) ? 'k' : FN.has(l) ? 'f' : '') : ''; return k ? `<span class="${k}">${esc(m)}</span>` : esc(m); });
@@ -229,7 +229,7 @@
       if (/[\u2018\u2019\u201A\u201B]/.test(el.value)) { const p = el.selectionStart; el.value = el.value.replace(/[\u2018\u2019\u201A\u201B]/g, "'"); el.setSelectionRange(p, p); }
     });
   }
-  // Shows the coloured line if the program is longer than the box
+  // Shows the colored line if the program is longer than the box
   function inView(el) { const box = el.closest('.scroll'); if (el.hidden || !box) return; const a = el.offsetTop, b = a + el.offsetHeight + 8; if (a < box.scrollTop) box.scrollTop = Math.max(0, a - 8); else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; }
   const FIELD = 'spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"';
   function editor(host, value, changed, start) {

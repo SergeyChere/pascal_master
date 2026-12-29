@@ -1,5 +1,6 @@
 // ===== 3D: the robot and the desk he drives on =====
-// Parts the child has not won yet look like a pen drawing: pale paper and a blue outline. Won parts are solid and bright.
+// Parts the child has not won yet look like a pen drawing: blue, hatched on the shaded side. Won parts are solid and bright.
+// Everything has a dark outline that does not get thinner when the camera is far away.
 const COLORS = { orange: '#ff8a2a', teal: '#19b6ad', mint: '#8fe6df', pink: '#ff7fa8', steel: '#a9b8de', tyre: '#3b4686', yellow: '#ffc83a', red: '#ee4650', white: '#ffffff', frame: '#4a57b8', dark: '#141b4d', blue: '#2f9df4', green: '#42c26b', purple: '#7b5ce0', wood: '#f3c68a', rubber: '#ff9db4' };
 
 function makeStage3D(T) {
@@ -11,7 +12,7 @@ function makeStage3D(T) {
   // An outline is a slightly bigger copy of the shape, seen from inside
   const line = (c, w) => once(`line${c}${w}`, () => {
     const m = new T.MeshBasicMaterial({ color: c, side: T.BackSide });
-    m.onBeforeCompile = s => { s.uniforms.fat = { value: w }; s.vertexShader = 'uniform float fat;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * fat;'); };
+    m.onBeforeCompile = s => { s.uniforms.fat = { value: w }; s.vertexShader = 'uniform float fat;\n' + s.vertexShader.replace('#include <begin_vertex>', 'float far = -(modelViewMatrix * vec4(position, 1.)).z; vec3 transformed = position + normal * fat * clamp(far * .27, 1.25, 2.6);'); };
     m.customProgramCacheKey = () => 'line' + w; return m;
   });
   const hulls = new WeakMap();
@@ -25,6 +26,15 @@ function makeStage3D(T) {
     hulls.set(geo, g); return g;
   }
   const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+
+  // The pen: a flat blue, with strokes where the sun does not reach
+  const SUN = new T.Vector3(2.2, 9, 6).normalize(), light = c => [1, 3, 5].reduce((s, i, k) => s + parseInt(c.slice(i, i + 2), 16) / 255 * [0.3, 0.59, 0.11][k], 0);
+  const pen = base => once('pen' + base, () => new T.ShaderMaterial({
+    uniforms: { base: { value: new T.Color(base) }, stroke: { value: new T.Color('#5c76e0') }, sun: { value: SUN }, ratio: { value: Math.min(2, devicePixelRatio || 1) } },
+    vertexShader: 'varying vec3 n; void main(){ n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 base; uniform vec3 stroke; uniform vec3 sun; uniform float ratio; varying vec3 n; void main(){ vec2 q = gl_FragCoord.xy / ratio; float gap = abs(fract((q.x + q.y) / 5.) - .5) * 5., wide = clamp((.36 - dot(normalize(n), sun)) * 3.2, 0., 1.5); gl_FragColor = vec4(mix(base, stroke, wide > .05 ? 1. - smoothstep(wide - .45, wide + .45, gap) : 0.), 1.);\n#include <colorspace_fragment>\n}',
+  }));
+  const drawn = c => { const l = light(c); return pen(l > 0.93 ? '#f6f8ff' : l < 0.25 ? '#3f56c4' : mix('#d5deff', '#7f95f3', Math.min(1, (l - 0.25) / 0.6))); };
 
   // ---------- shapes ----------
   function outline2D(d) { // the same path language as the flat drawing: M L H V Q Z
@@ -119,7 +129,7 @@ function makeStage3D(T) {
       const glass = new T.Mesh(new T.SphereGeometry(0.21, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new T.ShaderMaterial({
         transparent: true, depthWrite: false, uniforms: { rim: { value: new T.Color('#1d2558') }, tint: { value: new T.Color('#bfe8ff') } },
         vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-        fragmentShader: 'uniform vec3 rim; uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = 1. - max(dot(normalize(n), normalize(v)), 0.); float edge = smoothstep(.72, .86, f); float shine = smoothstep(.93, .96, dot(normalize(n), normalize(vec3(-.45,.55,.7)))); vec3 c = mix(mix(tint, vec3(1.), shine), rim, edge); gl_FragColor = vec4(c, mix(.13 + shine * .55, 1., edge));\n#include <colorspace_fragment>\n}',
+        fragmentShader: 'uniform vec3 rim; uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = 1. - max(dot(normalize(n), normalize(v)), 0.); float edge = smoothstep(.62, .74, f); float shine = smoothstep(.93, .96, dot(normalize(n), normalize(vec3(-.45,.55,.7)))); vec3 c = mix(mix(tint, vec3(1.), shine), rim, edge); gl_FragColor = vec4(c, mix(.13 + shine * .55, 1., edge));\n#include <colorspace_fragment>\n}',
       }));
       glass.position.set(px(212), py(88), 0); glass.userData.own = true; glass.renderOrder = 3; br.add(glass); this.glass = glass;
 
@@ -183,9 +193,9 @@ function makeStage3D(T) {
         q.traverse(m => {
           if (!m.isMesh) return;
           if (m.userData.only) { m.visible = real && !m.userData.flame; if (!m.userData.color) return; }
-          if (m === this.glass) { m.material.uniforms.rim.value.set(real ? theme.ink : theme.pen); m.material.uniforms.tint.value.set(real ? '#bfe8ff' : theme.paper); return; }
-          if (m.userData.color) m.material = real ? toon(m.userData.color) : flat(m.userData.pen ? theme.pen : m.userData.color === '#1d2558' || m.userData.color === '#26306b' ? mix(theme.pen, theme.paper, 0.75) : id === 'eyes' ? mix(m.userData.color, theme.paper, 0.85) : mix(m.userData.color, theme.paper, 0.26));
-          else if (m.userData.fat) m.material = line(real ? theme.ink : theme.pen, m.userData.fat);
+          if (m === this.glass) { m.material.uniforms.tint.value.set(real ? '#bfe8ff' : '#e4eaff'); return; }
+          if (m.userData.color) m.material = real ? toon(m.userData.color) : m.userData.pen ? pen('#3f56c4') : drawn(m.userData.color);
+          else if (m.userData.fat) m.material = line(theme.ink, m.userData.fat);
         });
       }
     }
@@ -254,12 +264,12 @@ function makeStage3D(T) {
       this.ground.material.map = map; this.ground.material.needsUpdate = true; this.s.fog.color.set(hex(v('--far')));
     }
     drag() {
-      let on = null; const c = this.r.domElement; c.style.touchAction = 'pan-y'; c.style.cursor = 'grab';
+      let on = null; const c = this.r.domElement; c.style.touchAction = 'pinch-zoom'; c.style.cursor = 'grab';
       c.addEventListener('pointerdown', e => { on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
       c.addEventListener('pointermove', e => { if (!on) return; this.view.daz = on.a - (e.clientX - on.x) * 0.008; this.view.del = Math.max(-0.3, Math.min(0.75, on.l + (e.clientY - on.y) * 0.004)); });
       const off = e => { if (on && e.type === 'pointerup' && Math.hypot(e.clientX - on.x, e.clientY - on.y) < 6) this.onTap?.(); on = null; c.style.cursor = 'grab'; }; c.addEventListener('pointerup', off); c.addEventListener('pointercancel', off);
     }
-    resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
+    resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.view.up = null; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
     setParts(got) { this.got = new Set(got); this.robot.dress(this.got, this.colors); }
 
     // ----- building the road from maps -----
@@ -356,12 +366,12 @@ function makeStage3D(T) {
     frameOn(what, at = 0, now = false) {
       this.framing = [what, at]; const b = new T.Box3();
       if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
-      const v = this.view, close = what === 'robot' || what === 'home', el = close ? 0.2 : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 0.72 : v.az, c = b.getCenter(new T.Vector3()), tv = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = tv * this.cam.aspect;
+      const v = this.view, close = what === 'robot' || what === 'home', el = what === 'home' ? 0.33 : close ? 0.2 : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
       const f = new T.Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)), r = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), u = new T.Vector3().crossVectors(r, f);
       let d = 2.4; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new T.Vector3(x, y, z).sub(c), z1 = q.dot(f); d = Math.max(d, Math.abs(q.dot(r)) / th - z1, Math.abs(q.dot(u)) / tv - z1); }
       this.want = { dist: d, target: c, el, az }; if (now) { v.dist = d; v.target.copy(c); v.cel = el; v.caz = az; }
     }
-    headOnScreen() { const p = this.robot.root.position.clone(); p.y += 1.5; p.project(this.cam); return { x: (p.x + 1) / 2 * this.el.clientWidth, y: (1 - p.y) / 2 * this.el.clientHeight }; }
+    headOnScreen() { const p = this.robot.root.position.clone(), q = p.clone(), H = this.el.clientHeight; p.y += 1.5; p.project(this.cam); q.project(this.cam); return { x: (p.x + 1) / 2 * this.el.clientWidth, y: (1 - p.y) / 2 * H, tall: (p.y - q.y) / 2 * H }; }
 
     // ----- what the robot does -----
     enter(i) { const l = this.levels[i]; this.offset = l.offset; this.noMarks = !!l.river; this.put(l.start.x, l.start.z, l.dirIndex); }
@@ -469,6 +479,7 @@ function makeStage3D(T) {
       const v = this.view, w = this.want, s = 1 - Math.pow(0.002, dt);
       if (this.framing?.[0] === 'follow') { const p = this.robot.root.position; w.target.set(p.x + 0.7, 0.62, p.z); }
       if (w) { v.dist += (w.dist - v.dist) * s; v.target.lerp(w.target, s); v.cel += (w.el - v.cel) * s; v.caz += (w.az - v.caz) * s; }
+      const W = this.el.clientWidth, H = this.el.clientHeight, up = Math.abs(this.pad - (v.up || 0)) < 0.5 ? this.pad : (v.up || 0) + (this.pad - (v.up || 0)) * s; if (up !== v.up && H) { v.up = up; this.cam.setViewOffset(W, H, 0, up / 2, W, H); }
       const az = v.caz + v.daz, el = Math.max(0.08, Math.min(1.35, v.cel + v.del));
       this.cam.position.set(v.target.x + Math.sin(az) * Math.cos(el) * v.dist, v.target.y + Math.sin(el) * v.dist, v.target.z + Math.cos(az) * Math.cos(el) * v.dist); this.cam.lookAt(v.target);
       if (this.quake > 0) { this.quake = Math.max(0, this.quake - dt * 3); if (!this.calm) { const a = this.quake * this.quake * v.dist * 0.006; this.cam.position.x += Math.sin(t * 71) * a; this.cam.position.y += Math.sin(t * 83 + 1) * a; } }

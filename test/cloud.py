@@ -18,11 +18,11 @@ def device(p):
     pg.goto(URL); pg.wait_for_selector('.stage.on'); pg.evaluate("localStorage.setItem('robot-road-speed','6')"); pg.wait_for_timeout(500); return b, pg
 with sync_playwright() as p:
     b1, a = device(p); a.wait_for_timeout(2500); print('an empty start is not saved:', store['sets'] == 0, '|', a.evaluate('window.__path'))
-    a.click('.go .btn')
+    a.click('.go .btn'); a.click('#page .btn')
     for w in ('Hello!', 'Good morning!', 'I am ready!'):
         a.wait_for_selector('#code'); a.fill('#code', f"begin\n  writeln('{w}');\nend."); a.click('#run'); a.wait_for_selector('.res.win', timeout=20000)
         if w != 'I am ready!': a.click('#more')
     a.wait_for_timeout(2500); n = store['sets']; a.wait_for_timeout(4000); print('writes:', n, '| no loop:', store['sets'] == n, '|', list(store['doc']['done']), list(store['doc']['cards']))
-    b2, c = device(p); c.wait_for_timeout(800); print('second device:', c.inner_text('.go .btn')); c.click('.parents summary'); print(c.inner_text('#saved'))
+    b2, c = device(p); c.wait_for_timeout(800); print('second device:', c.inner_text('.go .btn')); c.click('#grown'); print(c.inner_text('#saved'))
     c.click('#reset'); c.click('#reset'); c.wait_for_timeout(2500); a.goto(URL + '#robot'); a.wait_for_timeout(1500); print('start over reached the first device:', a.inner_text('.go .btn'))
     n = store['sets']; a.wait_for_timeout(3000); print('all writes:', n, '| quiet:', store['sets'] == n); b1.close(); b2.close()

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#ffffff">
 <title>Robot Road</title>
@@ -12,121 +12,164 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=JetBrains+Mono:wght@400;700&family=Shantell+Sans:wght@600;800&display=swap">
 <style>
-/* A squared notebook: blue pen, red margin, yellow marker. One line of text = one square. Always light, like paper. */
-:root{color-scheme:light;color-scheme:only light;--cell:28px;--on-mark:#1d2558;--btn:#2541c4;
+/* A squared notebook: blue pen, red margin, yellow marker. Always light, like paper. The game fills the window and nothing scrolls. */
+:root{color-scheme:light;color-scheme:only light;--cell:28px;--row:24px;--size:16px;--on-mark:#1d2558;--btn:#2541c4;
 --paper:#fff;--grid:#dbe8f8;--ink:#1d2558;--soft:#525c8c;--pen:#2541c4;--red:#d42c38;--mark:#ffe04a;--ol:#1d2558;--road:#ffe15e;--far:#eaf3ff;--sky:#bfdcff;
 --badrow:rgba(212,44,56,.16);--nowrow:rgba(255,208,40,.55);--pick:rgba(255,224,74,.6);--hover:#fff6c9;--on-red:#fff;
 --c-kw:#2541c4;--c-fn:#8a2fb8;--c-str:#b8430a;--c-num:#0b7468;
+--round:16px 13px 18px 12px/13px 18px 12px 16px;
 --head:"Shantell Sans","Comic Neue","Trebuchet MS",sans-serif;--code:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:17px/var(--cell) "Golos Text",system-ui,sans-serif;overflow-x:clip;
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;color:var(--ink);font:17px/25px "Golos Text",system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%;
 background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/var(--cell) var(--cell),linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/var(--cell) var(--cell),var(--paper)}
-h1,h2,h3{font-family:var(--head);font-weight:800;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,4.6vw,46px);line-height:1.1;color:var(--pen)}h1:focus{outline:none}h3{font-size:20px;line-height:var(--cell)}
+#app{position:fixed;left:0;right:0;top:0;height:100%;max-width:1560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;
+padding:10px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2{font-family:var(--head);font-weight:800;margin:0}h1{color:var(--pen);font-size:26px;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1:focus{outline:none}h2{font-size:24px;line-height:30px;color:var(--pen)}
 p{margin:0;max-width:62ch}a{color:var(--pen)}[hidden]{display:none!important}
 code{font-family:var(--code);font-weight:700;font-size:.94em;color:var(--c-kw);font-variant-ligatures:none}
 button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cursor:pointer;touch-action:manipulation}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:8px 24px;border:3px solid var(--ol);border-radius:18px 14px 20px 13px/14px 20px 13px 18px;background:var(--mark);color:var(--on-mark);text-decoration:none;font-family:var(--head);font-weight:800;font-size:20px;text-align:center;box-shadow:0 4px 0 var(--ol)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:6px 22px;border:3px solid var(--ol);border-radius:18px 14px 20px 13px/14px 20px 13px 18px;background:var(--mark);color:var(--on-mark);text-decoration:none;font-family:var(--head);font-weight:800;font-size:19px;text-align:center;box-shadow:0 4px 0 var(--ol)}
 .btn:active{transform:translateY(4px);box-shadow:none}.btn:disabled{opacity:.5}
-.btn.line{background:var(--paper);color:var(--ink);border-color:var(--pen);box-shadow:none;font-size:18px;padding-inline:18px}.btn.line:active{transform:none;background:var(--grid)}
-.quiet{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--pen);text-decoration:underline;text-underline-offset:4px;font-weight:400;font-size:16px}
-.two{display:flex;flex-wrap:wrap;gap:12px}.two:empty{display:none}
+.btn.line{background:var(--paper);color:var(--ink);border-color:var(--pen);box-shadow:none;font-size:17px;padding-inline:15px;min-height:46px}.btn.line:active{transform:none;background:var(--grid)}
+.quiet{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--pen);text-decoration:underline;text-underline-offset:4px;font-weight:400;font-size:16px;white-space:nowrap}
+.two{display:flex;flex-wrap:wrap;gap:10px}.two:empty{display:none}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
-#app{position:relative;max-width:1240px;margin:0 auto;padding:var(--cell) max(16px,env(safe-area-inset-right)) calc(var(--cell)*3) max(16px,env(safe-area-inset-left))}
 .dot{width:28px;height:28px;border:2.5px solid currentColor;border-radius:50%;display:grid;place-items:center;font:800 15px/1 var(--head)}
-.dot svg,.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:14px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+.dot svg,.back svg,.tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:14px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}.say.pop{animation:none!important}}
 
 /* Flat pictures of the parts */
 .part,.robot{display:block;width:100%}.part *,.robot *,.flat .body *{stroke-linejoin:round;stroke-linecap:round}
-.full{stroke:var(--ol);stroke-width:4}.ghost>*,.ghost g>*{fill:var(--g);stroke:var(--pen);stroke-width:2.5;stroke-dasharray:7 6}.ghost .ln{fill:none}
+.full,.ghost{stroke:var(--ol);stroke-width:4}.ghost>*,.ghost g>*{fill:#a9b9fb}.ghost .ln{fill:none}.ghost rect{fill:#d5deff}
 .drawer{font:700 15px var(--code);text-anchor:middle;fill:#1d2558;stroke:none}
 </style>
 </head>
 <body>
 
 <style>
+/* The bar on top */
+.bar{display:flex;align-items:center;gap:4px 16px;min-height:44px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-right:4px;font:800 18px/1 var(--head);text-decoration:none}
+.bar>:last-child:not(h1){margin-left:auto}.score+#grown,.tabs+#rule{margin-left:0!important}
+.score{margin-left:auto;display:flex;gap:20px;font-size:16px;color:var(--soft);white-space:nowrap}.score b{font:800 21px/1 var(--head);color:var(--ink)}
+.tabs{display:flex;gap:8px;margin:0 0 0 auto;padding:0;list-style:none}
+.tabs li>*{display:flex;align-items:center;gap:6px;min-height:42px;padding:4px 13px;border:2.5px solid var(--soft);border-radius:12px;background:var(--paper);color:var(--soft);font:600 16px/22px var(--head);white-space:nowrap}
+.tabs svg{width:15px;height:15px;flex:none}.tabs .done>*,.tabs .next>*{border-color:var(--pen);color:var(--pen)}.tabs .on>*{background:var(--mark);color:var(--on-mark);border-color:var(--ol);font-weight:800}.tabs .lock>*{border-style:dashed}
+
 /* The stage with the robot */
-.stage{position:relative;overflow:hidden;border:3px solid var(--ol);border-radius:22px 18px 24px 17px/18px 24px 17px 22px;background:linear-gradient(var(--sky),var(--far) 52%,var(--paper));height:clamp(270px,74vw,400px);scroll-margin:12px}
+.stage{position:relative;overflow:hidden;min-height:0;border:3px solid var(--ol);border-radius:22px 18px 24px 17px/18px 24px 17px 22px;background:linear-gradient(var(--sky),var(--far) 52%,var(--paper))}
 .stage-in,.stage-in canvas,.flat,.board{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wake{position:absolute;inset:0;display:grid;place-items:center;font:600 19px var(--head);color:var(--pen);max-width:none}.stage.on .wake{display:none}
-.say{position:absolute;left:0;top:0;width:max-content;max-width:min(300px,86%);padding:7px 16px 9px;border:3px solid var(--ol);border-radius:20px 17px 22px 16px/17px 22px 16px 20px;background:#fff;color:#1d2558;font:600 19px/26px var(--head);overflow-wrap:anywhere;pointer-events:none;will-change:transform;z-index:2}
+.say{position:absolute;left:0;top:0;width:max-content;max-width:min(300px,86%);padding:6px 15px 8px;border:3px solid var(--ol);border-radius:20px 17px 22px 16px/17px 22px 16px 20px;background:#fff;color:#1d2558;font:600 19px/25px var(--head);overflow-wrap:anywhere;pointer-events:none;will-change:transform;z-index:2}
 .say.pop{animation:pop .22s ease-out}@keyframes pop{0%{scale:.6}70%{scale:1.06}100%{scale:1}}
 .say::after{content:"";position:absolute;left:var(--tail,50%);bottom:-11px;width:15px;height:15px;margin-left:-8px;background:#fff;border:solid var(--ol);border-width:0 3px 3px 0;transform:rotate(45deg)}
-.log{position:absolute;left:12px;bottom:10px;margin:0;padding:0;list-style:none;max-width:62%;font:700 14px/20px var(--code);font-variant-ligatures:none;color:var(--ink);pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end}
-.log{gap:3px;align-items:flex-start}.log li{overflow-wrap:anywhere;padding:1px 8px;border-radius:7px;background:var(--paper)}.log .you{color:var(--red)}.asking .log{visibility:hidden}
-.ask{position:absolute;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 12px 12px;border:3px solid var(--ol);border-radius:16px;background:var(--mark);color:var(--on-mark)}
+.say.beside::after{left:-10px;bottom:auto;top:calc(50% - 8px);margin:0;border-width:0 0 3px 3px}.say.before::after{left:auto;right:-10px;bottom:auto;top:calc(50% - 8px);margin:0;border-width:3px 3px 0 0}
+.log{position:absolute;left:12px;bottom:calc(var(--pad,0px) + 10px);margin:0;padding:0;list-style:none;max-width:62%;font:700 14px/20px var(--code);font-variant-ligatures:none;color:var(--ink);pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.log li{overflow-wrap:anywhere;padding:1px 8px;border-radius:7px;background:var(--paper)}.log .you{color:var(--red)}.asking .log{visibility:hidden}
+.ask{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px 12px;border:3px solid var(--ol);border-radius:16px;background:var(--mark);color:var(--on-mark)}
 .ask label{grid-column:1/-1;font-weight:600;line-height:22px}.ask input{height:46px;padding:0 12px;font:700 17px var(--code);border:3px solid var(--ol);border-radius:10px;background:#fff;color:#1d2558}
 .ask button{padding:0 16px;border:3px solid var(--ol);border-radius:10px;background:var(--btn);color:#fff;font-family:var(--head);font-weight:800}
 .knobs{position:absolute;right:10px;top:10px;z-index:1;display:flex;gap:8px}.knobs button{min-width:46px;height:44px;padding:0 8px;border:2.5px solid var(--ol);border-radius:12px;background:var(--paper);font:800 17px/1 var(--head);display:grid;place-items:center}
 .knobs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.knobs .box{fill:currentColor}
-.stars path{fill:var(--mark);stroke:var(--ol);stroke-width:2}.marks text{font:800 17px var(--head);text-anchor:middle;fill:#1d2558}.nose{fill:var(--pen)}
+.stars path{fill:var(--mark);stroke:var(--ol);stroke-width:2}
+.marks text{font:800 17px var(--head);text-anchor:middle;fill:#1d2558}.nose{fill:var(--pen)}
+/* What the page says after a run, and hints: under the robot */
+.notes{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:grid;justify-items:center;max-height:calc(100% - 20px)}.notes:empty{display:none}
+.res{position:relative;width:100%;max-width:620px;max-height:100%;overflow:auto;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);padding:10px 48px 12px 16px;display:grid;gap:6px}
+.res b{font:800 20px/25px var(--head)}.res p{line-height:23px}.res small{font-size:15px;line-height:21px}.res.err{border-color:var(--red)}.res.err>b{color:var(--red)}.res.hint{border-style:dashed}
+.res.win{background:var(--mark);color:var(--on-mark);border-color:var(--ol);padding-right:16px}.res.win .btn{background:var(--btn);color:#fff;justify-self:start;margin-top:2px;min-height:46px}.res.win code{color:inherit}
+.shut{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;color:var(--soft);display:grid;place-items:center}.shut svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round}
 </style>
 
 <style>
-/* Home */
-.home{display:grid;gap:var(--cell)}.hello,.go,.list{display:grid;gap:14px}.go{justify-items:stretch}
-.go dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0}.go dt{font-size:15px;line-height:22px;color:var(--soft)}.go dd{margin:0;font:800 24px/30px var(--head)}
-.list h3{color:var(--pen);margin-top:14px}
-.ch{border:3px solid var(--pen);border-radius:16px 13px 18px 12px/13px 18px 12px 16px;background:var(--paper);overflow:hidden}
-.ch .row{display:grid;grid-template-columns:96px 1fr;min-height:98px}
-.ch>summary{cursor:pointer;display:block;list-style:none}.ch>summary::-webkit-details-marker{display:none}
-.ic{display:grid;place-items:center;padding:8px;border-right:3px solid var(--pen)}.ic .part{width:76px;height:74px}
-.tx{padding:12px 16px;display:grid;align-content:center;line-height:23px;font-size:16px;color:var(--soft)}.tx b{font:800 20px/26px var(--head);color:var(--ink)}
-.tx .now{color:var(--ink);font-weight:600}.tx em{font:600 17px/1 var(--head);color:var(--red);margin-left:10px}.soon{border-style:dashed}.soon .ic{border-right-style:dashed}
-.ch ol{list-style:none;margin:0;padding:6px 0;border-top:3px solid var(--pen)}
-.ch li>*{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:48px;padding:6px 16px;color:var(--ink);text-decoration:none;line-height:22px}
+/* Home: the robot, the big button, ten stops of the road, the lessons of one stop */
+.home{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:22px;min-height:0;position:relative}
+.side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.go{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}.go .hello{flex:1 0 100%}
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.map button{position:relative;width:100%;height:var(--tile,64px);display:grid;place-items:center;padding:5px 6px 5px 24px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper)}
+.map .part{height:100%;max-height:62px}.map i{position:absolute;left:7px;top:4px;font:800 17px/22px var(--head);color:var(--pen);font-style:normal}
+.map .sel{background:var(--mark);border-color:var(--ol)}.map .sel i{color:var(--on-mark)}.map .soon{border-style:dashed;border-color:var(--soft)}
+.map .tick{position:absolute;right:-5px;top:-7px;width:24px;height:24px;border-radius:50%;background:var(--pen);color:#fff;border:2.5px solid var(--paper);display:grid;place-items:center}.tick svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.ch{position:relative;flex:0 1 auto;min-height:0;overflow:auto;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);padding:10px 0 8px}
+.ch .tx{padding:0 16px 8px;display:grid;line-height:22px;font-size:16px;color:var(--soft)}.ch .tx b{font:800 20px/26px var(--head);color:var(--ink)}.ch .tx .gain{color:var(--ink);font-weight:600}
+.ch ol{list-style:none;margin:0;padding:4px 0 0;border-top:3px solid var(--pen)}
+.ch li>*{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:center;min-height:38px;padding:4px 16px;color:var(--ink);text-decoration:none;line-height:21px}
 .ch li>a:hover{background:var(--hover)}.ch li.now>a{font-weight:600;background:var(--mark);color:var(--on-mark)}.ch li.lock>*{color:var(--soft)}.done .dot{background:var(--pen);border-color:var(--pen);color:var(--paper)}
-.parents{margin-top:var(--cell);border-top:3px solid var(--red);padding-top:14px}.parents summary{cursor:pointer;font:800 18px/44px var(--head)}
-.parents div{display:grid;gap:14px;justify-items:start;padding:6px 0}.parents .btn{font-size:17px;min-height:48px}
-@media (min-width:860px){
-.home{grid-template-columns:minmax(0,6fr) minmax(0,5fr);column-gap:36px;grid-template-rows:auto auto 1fr;align-items:start}
-.home .stage{grid-row:1/4;position:sticky;top:var(--cell);height:min(calc(100vh - 56px),660px)}.go .btn{justify-self:start}
-}
+.ch .shut{display:none}
+/* A sheet over the game: for parents */
+.over{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:14px;background:rgba(29,37,88,.45)}
+.over>div{position:relative;width:100%;max-width:600px;max-height:100%;overflow:auto;display:grid;gap:12px;justify-items:start;padding:18px 52px 18px 22px;border:3px solid var(--ol);border-radius:var(--round);background:var(--paper)}
 </style>
 
 <style>
 /* Lesson, project, warm-up */
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--soft)}
-.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;font:800 18px/1 var(--head);text-decoration:none}
-.lesson{display:grid;gap:20px}.read{display:grid;gap:10px;align-content:start}.why{display:grid}.why summary{cursor:pointer;font:600 17px/36px var(--head);color:var(--pen)}.why p+p{margin-top:8px}
-.work,#panel{display:grid;gap:14px;align-content:start}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.tabs li>*{display:block;min-height:44px;padding:8px 11px;border:2.5px solid var(--soft);border-radius:12px;background:var(--paper);color:var(--soft);font:600 16px/24px var(--head)}
-.tabs .done>*{border-color:var(--pen);color:var(--pen)}.tabs .done>*::before{content:"✓ "}.tabs .on>*{background:var(--mark);color:var(--on-mark);border-color:var(--ol);font-weight:800}.tabs .on>*::before{content:none}
-.task{padding:12px 18px 14px;border:3px solid var(--pen);border-radius:16px 13px 18px 12px/13px 18px 12px 16px;background:var(--paper);display:grid;gap:8px}
-.what{font:800 23px/30px var(--head)}
-.win-part{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}.win-part .part{height:64px}
-.goals{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px}.goals li{display:grid;grid-template-columns:28px 1fr;gap:12px;line-height:24px;align-items:start}.goals .dot{color:var(--pen)}.goals .ok .dot{background:var(--pen);color:var(--paper)}
-.sample{border:3px dashed var(--pen);border-radius:14px;background:var(--paper);padding:8px 16px 12px;user-select:none;-webkit-user-select:none}.sample>span{font:600 16px/26px var(--head);color:var(--pen)}
-.sample pre{margin:0;font:400 17px/var(--cell) var(--code);font-variant-ligatures:none;color:var(--soft);overflow-x:auto}.sample.buggy{border-color:var(--red)}.sample.buggy>span{color:var(--red)}.sample.buggy pre{color:var(--ink)}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;min-height:0}
+.lesson .work{grid-row:1}.lesson .stage{grid-column:2;grid-row:1}
+.work{position:relative;display:flex;flex-direction:column;gap:10px;min-height:0}
+.task{flex:none;padding:8px 16px 10px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);display:grid;gap:6px;line-height:24px}
+.win-part{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;line-height:22px}.win-part .part{height:44px}
+.book{display:grid;grid-template-columns:minmax(0,1fr) calc(50% + 16px);grid-template-rows:auto minmax(0,1fr) auto}.book>.task,.book>.acts{grid-column:1/-1}.book>.sample{padding-left:12px}
+.goals{list-style:none;margin:0;padding:0;display:grid;gap:5px}.goals li{display:grid;grid-template-columns:22px 1fr;gap:10px;line-height:22px;align-items:start}.goals .dot{width:22px;height:22px;color:var(--pen)}.goals .dot svg{width:14px;height:14px}.goals .ok .dot{background:var(--pen);color:var(--paper)}
+.sample{position:relative;flex:0 1 auto;min-height:calc(var(--srow,24px)*2 + 22px);overflow:auto;border:3px dashed var(--pen);border-radius:14px;background:var(--paper);padding:8px 12px 8px 48px;user-select:none;-webkit-user-select:none}
+.sample>span{position:absolute;right:10px;top:4px;padding-left:10px;background:var(--paper);font:600 15px/22px var(--head);color:var(--pen)}
+.sample pre{margin:0;font:400 var(--ssize,17px)/var(--srow,28px) var(--code);font-variant-ligatures:none;color:var(--soft)}.sample.buggy{border-color:var(--red)}.sample.buggy>span{color:var(--red)}.sample.buggy pre{color:var(--ink)}
 .got{color:var(--ink);font-weight:700;background:var(--hover)}.look{background:var(--red);color:var(--on-red);border-radius:4px;font-weight:700;padding:2px 1px}
-.ed{position:relative;display:grid;grid-template-columns:38px 1fr;border:3px solid var(--pen);border-radius:14px;background:var(--paper);overflow:hidden;font:400 17px/var(--cell) var(--code);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.ed{position:relative;flex:1 999 calc(var(--row)*var(--rows,6) + 22px);min-height:calc(var(--row)*3 + 22px);border:3px solid var(--pen);border-radius:14px;background:var(--paper);overflow:hidden;font:400 var(--size)/var(--row) var(--code);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .ed:focus-within{border-color:var(--ink)}
-.nums{padding:10px 8px 10px 0;text-align:right;color:var(--soft);border-right:2.5px solid var(--red);user-select:none;font-size:14px}.nums .bad{color:var(--on-red);background:var(--red);border-radius:6px;margin-left:6px;padding-right:4px;margin-right:-4px}
-.pad{overflow-x:auto}.layer{position:relative;width:max-content;min-width:100%;min-height:100%;background:linear-gradient(var(--grid) 1px,transparent 1px) 0 9px/100% var(--cell)}
-.ed pre,.ed textarea{font:inherit;font-variant-ligatures:none;font-feature-settings:inherit;letter-spacing:0;tab-size:2;white-space:pre;margin:0;padding:10px 28px 10px 10px;border:0}
-.ed pre{position:relative;min-height:calc(var(--cell)*var(--rows,7) + 20px);pointer-events:none}
+.scroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto}.sheet{display:grid;grid-template-columns:38px minmax(0,1fr);min-height:100%}
+.nums{padding:8px 8px 8px 0;text-align:right;color:var(--soft);border-right:2.5px solid var(--red);user-select:none;-webkit-user-select:none;font-size:14px}.nums .bad{color:var(--on-red);background:var(--red);border-radius:6px;margin-left:6px;padding-right:4px;margin-right:-4px}
+.pad{overflow-x:auto;overflow-y:hidden}.layer{position:relative;width:max-content;min-width:100%;min-height:100%;background:linear-gradient(var(--grid) 1px,transparent 1px) 0 7px/100% var(--row)}
+.ed pre,.ed textarea{font:inherit;font-variant-ligatures:none;font-feature-settings:inherit;letter-spacing:0;tab-size:2;white-space:pre;margin:0;padding:8px 28px 8px 8px;border:0}
+.ed pre{position:relative;pointer-events:none}
 .ed textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--ink);outline:none;border-radius:0}
 @supports (-webkit-touch-callout:none){.ed textarea{left:-3px;width:calc(100% + 6px)}}
 .ed textarea::selection{background:var(--pick)}
 .k{color:var(--c-kw);font-weight:700}.f{color:var(--c-fn)}.s{color:var(--c-str)}.n{color:var(--c-num)}.c{color:var(--soft);font-style:italic}
-.row.bad,.row.now{position:absolute;left:0;right:0;height:var(--cell);background:var(--badrow)}.row.now{background:var(--nowrow)}
+.row.bad,.row.now{position:absolute;left:0;right:0;height:var(--row);background:var(--badrow)}.row.now{background:var(--nowrow)}
 .glance{position:absolute;inset:0;z-index:2;background:var(--paper);overflow:auto}.glance pre{padding-left:48px}.glance i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--mark);transform-origin:left;animation:shrink linear forwards}@keyframes shrink{to{transform:scaleX(0)}}
-.acts{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}.acts #run{flex:1 1 150px}.acts #run.stop{background:var(--red);color:var(--on-red)}
-.res{border:3px solid var(--pen);border-radius:16px 13px 18px 12px/13px 18px 12px 16px;background:var(--paper);padding:14px 18px;display:grid;gap:8px;scroll-margin:16px}
-.res b{font:800 21px/26px var(--head)}.res.err{border-color:var(--red)}.res.err b{color:var(--red)}.res small{font-size:15px;line-height:22px}
-.res.win{background:var(--mark);color:var(--on-mark);border-color:var(--ol)}.res.win .btn{background:var(--btn);color:#fff;justify-self:start;margin-top:4px}.res.win code{color:inherit}
-.hint{border:3px dashed var(--pen);border-radius:16px;background:var(--paper);padding:12px 18px;display:grid;gap:8px}
-.card{display:flex;flex-wrap:wrap;gap:12px}.card input{flex:1 1 220px;height:56px;padding:0 14px;border:3px solid var(--pen);border-radius:14px;background:var(--paper);color:var(--ink);font:700 19px var(--code);font-variant-ligatures:none}.left{color:var(--soft)}
-.big{display:grid;gap:18px}.big aside{display:grid;gap:10px;align-content:start}.still{pointer-events:none}
-@media (max-width:600px){.lesson .ed{margin-inline:-10px}.tabs{gap:6px}.tabs li>*{padding:8px 10px;font-size:15px}.acts .btn.line{flex:1 1 90px}}
-@media (min-width:900px){
-.lesson{grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:32px;grid-template-rows:auto 1fr;align-items:start}
-.lesson .stage{grid-column:2;grid-row:1/3;position:sticky;top:16px;height:min(calc(100vh - 32px),640px)}.lesson .read,.lesson .work{grid-column:1}
-.big{grid-template-columns:minmax(0,5fr) minmax(0,2fr);align-items:start}.big h1,.big #end{grid-column:1/-1}.big .stage{height:min(calc(100vh - 190px),600px)}
+.acts{flex:none;display:flex;gap:10px 12px;align-items:center;padding-bottom:4px}.acts #run{flex:1 1 130px}.acts #run.stop{background:var(--red);color:var(--on-red)}
+/* What is new: a page over the editor */
+.page{position:absolute;inset:0;z-index:4;overflow:auto;display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:16px 22px 20px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);font-size:19px;line-height:28px}
+.page>:first-child{margin-top:auto}.page>:last-child{margin-bottom:auto}.page .btn{position:sticky;bottom:0;flex:none}.reading{overflow:hidden}.reading>:not(.page){visibility:hidden}
+.quiz .sample{flex:none;min-height:0}.what{font:800 23px/30px var(--head)}.quiz{margin-block:auto;display:grid;gap:14px}
+.card{display:flex;flex-wrap:wrap;gap:10px}.card input{flex:1 1 200px;height:52px;padding:0 14px;border:3px solid var(--pen);border-radius:14px;background:var(--paper);color:var(--ink);font:700 19px var(--code);font-variant-ligatures:none}.left{color:var(--soft)}
+/* The keyboard is on the screen */
+.typing .bar,.typing .work>.task:not(.list){display:none}.typing .work:not(.book) .ed{flex-grow:0}
+.big{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:22px;min-height:0;--row:24px;--size:15px}.big aside{display:flex;flex-direction:column;gap:10px;min-height:0}.still{pointer-events:none}
+</style>
+
+<style>
+/* A narrow window: the robot is above, the rest is below */
+@media (max-width:859px) and (min-height:521px),(max-width:639px){
+#app{gap:8px;padding:6px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.bar{flex-wrap:wrap;gap:4px 10px}.bar h1{flex:1;font-size:21px;line-height:30px}.score{display:none}
+.lesson .bar-road,.back span{display:none}.tabs{order:3;flex:1 0 100%;margin:0;gap:6px}.tabs li{flex:1 1 auto}.tabs li>*{width:100%;justify-content:center;min-height:36px;padding:2px 6px;font-size:14px;gap:4px}.tabs svg{width:12px;height:12px}
+.home{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto;gap:10px}.side{gap:10px}
+.lesson{grid-template-columns:none;grid-template-rows:minmax(0,2fr) minmax(0,3fr);gap:10px}.lesson .work{grid-row:2}.lesson .stage{grid-column:1;grid-row:1}
+.big{grid-template-columns:none;grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:10px}
+.go>.btn:first-of-type{flex:1 0 100%}.go .line{flex:1 1 auto;font-size:15px;padding-inline:8px;white-space:nowrap}.res.win .btn{font-size:17px;padding-inline:14px;min-height:42px}.say{font-size:17px;line-height:22px;max-width:calc(100% - 76px)}.knobs{flex-direction:column}.unit{display:none}
+.map{gap:6px}.map button{height:clamp(50px,8.4vh,84px)!important;padding-left:20px}.map i{left:5px;top:2px;font-size:15px}
+.acts{gap:8px}.acts .btn.line{padding-inline:12px;font-size:16px}.acts .quiet{padding-inline:2px}
+.res{padding-left:14px}.res b{font-size:19px;line-height:23px}.res p{font-size:16px;line-height:21px}
+.page{padding:12px 16px 14px;font-size:17px;line-height:25px;gap:9px}.sample{padding-left:12px}.nums{font-size:13px}.sheet{grid-template-columns:32px minmax(0,1fr)}.glance pre{padding-left:40px}
+/* After Run the robot gets more room; while the keyboard is open the code gets it. The new part gets the whole window */
+.running .sample,.running .task:not(.list){display:none}
+.party .work{display:none}.party .lesson{grid-template-rows:minmax(0,1fr)!important}
+.typing .lesson .stage{border:0;border-radius:0;background:none;overflow:visible}.typing .lesson .stage>:not(.notes){display:none}.typing .lesson .notes{position:static;max-height:none}
 }
+/* A phone or a small tablet: the lessons of a stop open over the road */
+@media (max-width:859px) and (max-height:819px){
+.home .ch{position:absolute;left:0;right:0;bottom:0;max-height:100%;z-index:5;box-shadow:0 0 0 100vmax rgba(29,37,88,.45)}.home .ch .shut{display:grid}.home:not(.picked) .ch{display:none}
+.map .sel{background:var(--paper);border-color:var(--pen)}.map .sel i{color:var(--pen)}.map .soon.sel{border-color:var(--soft)}
+}
+/* A tall window */
+@media (min-width:860px) and (min-height:800px){.ch li>*{min-height:46px;font-size:18px}.ch .tx{padding:4px 18px 12px}.map .part{max-height:84px}}
+/* A low window */
+@media (max-height:640px){.btn{min-height:46px;font-size:18px}.btn.line{min-height:42px}.side{gap:11px}.go{gap:8px 10px}.ch{padding-top:7px}.ch .tx{padding-bottom:6px;line-height:21px}.ch .about{display:none}.ch li>*{min-height:34px;padding-block:3px}}
+@media (max-height:520px){#app{gap:6px;padding-top:4px}.bar{min-height:38px}.bar h1{font-size:21px;line-height:28px}.tabs li>*{min-height:34px;font-size:15px}.hello{display:none}.work{gap:6px}.ed{min-height:calc(var(--row)*2 + 22px)}.acts{padding-bottom:3px}.task{padding-block:3px 4px;line-height:21px}.btn{min-height:42px}.btn.line{min-height:38px}.page{font-size:16px;line-height:23px;gap:8px;padding-block:10px}}
 </style>
 
 <main id="app"></main>
@@ -1441,7 +1484,7 @@ const Pascal_words = new Set(['div', 'mod', '+', '*', '-']);
 </script>
 <script>
 // ===== The flat robot: icons for the parts, and the robot for devices without 3D =====
-// The picture is 420 x 470. ghost = the pen drawing, full = the real part, box = the frame for an icon.
+// The picture is 420 x 470. ghost = the drawing, full = the real part, box = the frame for an icon.
 const STEEL = '#a9b8de', TYRE = '#3b4686';
 const rings = (d, w) => `<path d="${d}" fill="none" stroke="var(--ol)" stroke-width="${w + 8}"/><path d="${d}" fill="none" stroke="#cfd8f2" stroke-width="${w}"/><path d="${d}" fill="none" stroke="#8f9fce" stroke-width="${w}" stroke-dasharray="4 9" stroke-linecap="butt"/>`;
 const hand = '<path d="M-19 3 L-30 -22 Q-33 -31 -25 -33 Q-18 -34 -15 -26 L-10 -14 L-9 -36 Q-8 -45 0 -45 Q8 -45 9 -36 L10 -14 L16 -25 Q20 -33 27 -31 Q34 -28 31 -20 L20 4 Q17 20 0 20 Q-17 20 -19 3Z"';
@@ -1452,64 +1495,63 @@ const heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...']
 
 const ART = {
   head: {
-    box: [106, 82, 210, 146], tint: '#ff8a2a',
+    box: [106, 82, 210, 146],
     ghost: '<path d="M188 200 V222 H234 V200"/><rect x="110" y="128" width="22" height="36" rx="8"/><rect x="290" y="125" width="22" height="36" rx="8"/><path d="M146 92 L274 88 Q290 88 292 103 L298 184 Q299 200 283 201 L141 204 Q125 204 126 188 L130 107 Q131 93 146 92Z"/><rect x="166" y="163" width="90" height="26" rx="12"/>',
     full: `<path d="M187 198 V222 H235 V198Z" fill="${STEEL}"/><path d="M188 211 H234" fill="none"/><rect x="110" y="128" width="22" height="36" rx="8" fill="${STEEL}"/><rect x="290" y="125" width="22" height="36" rx="8" fill="${STEEL}"/>
       <path d="M146 92 L274 88 Q290 88 292 103 L298 184 Q299 200 283 201 L141 204 Q125 204 126 188 L130 107 Q131 93 146 92Z" fill="#ff8a2a"/><path d="M264 90 L274 90 Q288 90 290 103 L296 184 Q297 198 283 199 L226 200 Q292 168 264 90Z" fill="#dd6207" opacity=".5" stroke="none"/><path d="M144 122 L145 112 Q146 106 153 106 L176 105" fill="none" stroke="#fff" stroke-width="6" opacity=".8"/>
       <rect x="166" y="163" width="90" height="26" rx="12" fill="#26306b"/><path d="M182 170 V182 M196 170 V182 M210 170 V182 M224 170 V182 M239 170 V182" fill="none" stroke="#ffe2b8" stroke-width="5"/>`,
   },
   body: {
-    box: [108, 208, 206, 170], tint: '#19b6ad',
+    box: [108, 208, 206, 170],
     ghost: '<path d="M134 220 L288 218 Q304 218 304 234 L299 354 Q298 370 283 370 L137 371 Q122 371 121 355 L117 236 Q117 220 134 220Z"/><rect x="135" y="322" width="46" height="34" rx="5"/><rect x="188" y="322" width="46" height="34" rx="5"/><rect x="241" y="322" width="46" height="34" rx="5"/>',
     full: `<path d="M134 220 L288 218 Q304 218 304 234 L299 354 Q298 370 283 370 L137 371 Q122 371 121 355 L117 236 Q117 220 134 220Z" fill="#19b6ad"/><path d="M280 220 L288 220 Q302 220 302 234 L297 354 Q296 368 283 368 L212 369 Q318 330 280 220Z" fill="#067f79" opacity=".45" stroke="none"/><path d="M130 262 L129 240 Q129 232 137 232 L146 232" fill="none" stroke="#fff" stroke-width="5" opacity=".75"/>
       ${[['x', 135], ['y', 188], ['z', 241]].map(([t, x]) => `<rect x="${x}" y="322" width="46" height="34" rx="5" fill="#8fe6df"/><circle cx="${x + 23}" cy="348" r="2.6" fill="var(--ol)" stroke="none"/><text x="${x + 23}" y="340" class="drawer">${t}</text>`).join('')}`,
   },
   brain: {
-    box: [136, 18, 152, 84], tint: '#ff7fa8',
+    box: [136, 18, 152, 84],
     ghost: '<path d="M150 88 C146 42 182 26 212 26 C242 26 278 40 274 85"/><path d="M174 84 C158 82 158 68 170 64 C168 50 186 44 196 50 C204 40 222 40 228 50 C242 44 256 52 253 64 C266 68 264 83 250 84Z"/><rect x="143" y="83" width="137" height="13" rx="6"/>',
     full: `<path d="M150 88 C146 42 182 26 212 26 C242 26 278 40 274 85Z" fill="#c9ecff"/><path d="M174 84 C158 82 158 68 170 64 C168 50 186 44 196 50 C204 40 222 40 228 50 C242 44 256 52 253 64 C266 68 264 83 250 84Z" fill="#ff7fa8"/><path d="M212 44 V82 M196 50 C190 58 198 66 205 62 M228 50 C236 58 226 68 219 63 M178 74 C186 68 194 74 192 83 M246 72 C238 66 230 73 232 83" fill="none" stroke-width="3"/><path d="M163 62 C167 46 180 38 192 36" fill="none" stroke="#fff" stroke-width="6"/><rect x="143" y="83" width="137" height="13" rx="6" fill="${STEEL}"/>`,
   },
   eyes: {
-    box: [144, 92, 126, 72], tint: '#58b4ff',
+    box: [144, 92, 126, 72],
     ghost: '<circle cx="178" cy="133" r="24"/><circle cx="243" cy="130" r="18"/>',
     full: '<g class="blink"><circle cx="178" cy="133" r="24" fill="#fff"/><circle cx="182" cy="135" r="13" fill="#2f9df4" stroke-width="3"/><circle cx="183" cy="136" r="6" fill="#1d2558" stroke="none"/><circle cx="178" cy="130" r="4" fill="#fff" stroke="none"/><circle cx="243" cy="130" r="18" fill="#fff"/><circle cx="246" cy="132" r="9.5" fill="#2f9df4" stroke-width="3"/><circle cx="247" cy="133" r="4.5" fill="#1d2558" stroke="none"/><circle cx="243" cy="128" r="3" fill="#fff" stroke="none"/></g><path d="M229 105 Q244 97 258 106" fill="none" stroke-width="6"/>',
   },
   wheels: {
-    box: [106, 366, 210, 90], tint: '#6573c0',
+    box: [106, 366, 210, 90],
     ghost: '<path d="M146 370 H276 L292 394 H130Z"/><circle cx="148" cy="419" r="31"/><circle cx="274" cy="419" r="31"/><circle cx="211" cy="425" r="25"/>',
     full: `<path d="M146 370 H276 L292 394 H130Z" fill="${STEEL}"/>${wheel(148, 419, 31)}${wheel(274, 419, 31)}${wheel(211, 425, 25)}`,
   },
   arms: {
-    box: [14, 140, 122, 130], tint: '#ffc83a',
+    box: [14, 140, 122, 130],
     ghost: `<path d="M122 240 C96 254 82 238 70 212 L52 222 C68 258 92 276 122 262"/><path d="M299 240 C338 250 362 274 361 312 L339 312 C340 288 326 270 299 262"/><g transform="translate(58 200) rotate(-12)">${hand}/></g><g transform="translate(350 330) rotate(184)">${hand}/></g>`,
     full: `${rings('M122 251 C92 264 74 246 62 216', 14)}${rings('M299 251 C332 260 351 282 350 312', 14)}<g transform="translate(58 200) rotate(-12)">${hand} fill="#ffc83a"/><path d="M-8 6 Q0 11 8 6" fill="none" stroke-width="3"/></g><g transform="translate(350 330) rotate(184)">${hand} fill="#ffc83a"/><path d="M-8 6 Q0 11 8 6" fill="none" stroke-width="3"/></g>`,
   },
   antenna: {
-    box: [286, 10, 100, 126], tint: '#f0434b',
+    box: [286, 10, 100, 126],
     ghost: '<path class="ln" d="M302 126 L316 104 L306 86 L322 70 L328 58"/><circle cx="330" cy="44" r="14"/><path class="ln" d="M350 28 Q362 44 350 60 M362 18 Q380 44 362 70"/>',
     full: '<path d="M302 126 L316 104 L306 86 L322 70 L328 58" fill="none" stroke-width="6"/><circle cx="330" cy="44" r="14" fill="#f0434b"/><path d="M323 41 Q325 35 331 35" fill="none" stroke="#fff"/><g class="waves"><path d="M350 28 Q362 44 350 60" fill="none" stroke="#7b5ce0" stroke-width="5"/><path d="M362 18 Q380 44 362 70" fill="none" stroke="#7b5ce0" stroke-width="5"/></g>',
   },
   battery: {
-    box: [243, 228, 56, 90], tint: '#42c26b',
+    box: [243, 228, 56, 90],
     ghost: '<rect x="262" y="236" width="16" height="10" rx="3"/><rect x="251" y="245" width="38" height="64" rx="8"/>',
     full: `<rect x="262" y="236" width="16" height="10" rx="3" fill="${STEEL}"/><rect x="251" y="245" width="38" height="64" rx="8" fill="#f4f6ff"/><path d="M257 292 h26 v11 h-26z M257 277 h26 v11 h-26z M257 262 h26 v11 h-26z" fill="#42c26b" stroke="none"/><path d="M275 252 L261 279 H270 L266 301 L281 273 H272Z" fill="#ffd83a" stroke-width="3"/>`,
   },
   screen: {
-    box: [128, 228, 118, 90], tint: '#4a57b8',
+    box: [128, 228, 118, 90],
     ghost: '<rect x="136" y="236" width="104" height="74" rx="10"/><rect x="145" y="245" width="86" height="56" rx="5"/>',
     full: `<rect x="136" y="236" width="104" height="74" rx="10" fill="#4a57b8"/><rect x="145" y="245" width="86" height="56" rx="5" fill="#141b4d"/><path d="${heart}" fill="#ff6b9a" stroke="none"/>`,
   },
   jet: {
-    box: [66, 206, 64, 200], tint: '#ee4650',
+    box: [66, 206, 64, 200],
     ghost: `${boosterGhost}<g transform="matrix(-1 0 0 1 421 0)">${boosterGhost}</g>`,
     full: `<g class="fly">${booster}<g transform="matrix(-1 0 0 1 421 0)">${booster}</g></g>`,
   },
 };
 const ORDER = ['jet', 'antenna', 'wheels', 'body', 'screen', 'battery', 'arms', 'head', 'brain', 'eyes'];
 
-// the pale colour of a drawing: a little marker on white and on night paper
-const blend = (tint, paper) => '#' + [1, 3, 5].map(i => Math.round(parseInt(tint.slice(i, i + 2), 16) * 0.23 + parseInt(paper.slice(i, i + 2), 16) * 0.77).toString(16).padStart(2, '0')).join('');
-const ghost = id => `<g class="ghost" style="--g:${blend(ART[id].tint, '#ffffff')}">${ART[id].ghost}</g>`;
+// a part that is still a drawing is blue, like a pen
+const ghost = id => `<g class="ghost">${ART[id].ghost}</g>`;
 const full = id => `<g class="full">${ART[id].full}</g>`;
 const robotSVG = got => `<svg viewBox="0 0 420 470" class="robot" aria-hidden="true">${ORDER.map(id => got.has(id) ? full(id) : ghost(id)).join('')}</svg>`;
 const partSVG = (id, got) => `<svg viewBox="${ART[id].box.join(' ')}" class="part" aria-hidden="true">${got ? full(id) : ghost(id)}</svg>`;
@@ -1523,12 +1565,14 @@ class StageBase {
   constructor() {
     this.el = document.createElement('div'); this.el.className = 'stage-in';
     this.bubble = document.createElement('div'); this.bubble.className = 'say'; this.bubble.hidden = true; this.bubble.setAttribute('aria-live', 'polite');
-    this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.phrase = 0; this.chat = 0; this.rest = 0;
+    this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.phrase = 0; this.chat = 0; this.rest = 0; this.pad = 0;
     this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (window.IntersectionObserver) new IntersectionObserver(e => { this.away = !e[e.length - 1].isIntersecting; }).observe(this.el); // out of sight: no need to draw
     const loop = t => { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016); this.last = t; if (this.el.isConnected) { this.stepMoves(dt); this.frame(dt, t / 1000); this.placeBubble(); } };
     requestAnimationFrame(loop);
   }
+  // A message covers the lower part of the stage: the road moves up into the free part
+  room(px) { px = Math.min(px, this.el.clientHeight * 0.6); if (Math.abs(px - this.pad) < 1) return; this.pad = px; if (this.framing) this.frameOn(...this.framing); }
   attach(host) { host.prepend(this.el); this.el.append(this.bubble); this.resize?.(); }
   tween(ms, fn, ease = k => k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)) {
     return new Promise(done => this.moves.push({ t: 0, ms: Math.max(1, ms), fn, ease, done }));
@@ -1588,18 +1632,26 @@ class StageBase {
       prev = l;
     }
   }
+  // Above the robot; if there is no room above, beside him. Never over the buttons in the corner
   placeBubble() {
     if (this.bubble.hidden) return;
-    const p = this.headOnScreen(), W = this.el.clientWidth, w = this.bubble.offsetWidth, h = this.bubble.offsetHeight;
-    const x = Math.max(8, Math.min(W - w - 8, p.x - w / 2)), y = Math.max(8, p.y - h - 14);
+    const b = this.bubble, p = this.headOnScreen(), W = this.el.clientWidth, side = p.tall * 0.36 + 16, knobs = (this.el.parentNode.querySelector('.knobs')?.offsetWidth || 0) + 16, wide = px => { const v = px ? `${Math.floor(px)}px` : ''; if (b.style.maxWidth !== v) b.style.maxWidth = v; };
+    let x, y = p.y - b.offsetHeight - 14, way = '';
+    if (y < 4) {
+      const low = p.y + p.tall * 0.24 > 130, right = W - p.x - side - (low ? 8 : knobs), left = p.x - side - 8;
+      if (right >= 110 || left >= 110) { way = right >= 110 ? 'beside' : 'before'; wide(way === 'beside' ? right : left); x = way === 'beside' ? p.x + side : p.x - side - b.offsetWidth; y = Math.max(8, p.y + p.tall * 0.24 - b.offsetHeight / 2); }
+    }
+    if (!way) { wide(0); y = Math.max(8, p.y - b.offsetHeight - 14); x = Math.max(8, Math.min(W - b.offsetWidth - (y < 60 && b.offsetWidth < W - knobs - 8 ? knobs : 8), p.x - b.offsetWidth / 2)); }
+    this.bubble.classList.toggle('beside', way === 'beside'); this.bubble.classList.toggle('before', way === 'before');
     this.bubble.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    this.bubble.style.setProperty('--tail', Math.max(18, Math.min(w - 18, p.x - x)).toFixed(1) + 'px');
+    this.bubble.style.setProperty('--tail', Math.max(18, Math.min(b.offsetWidth - 18, p.x - x)).toFixed(1) + 'px');
   }
 }
 </script>
 <script>
 // ===== 3D: the robot and the desk he drives on =====
-// Parts the child has not won yet look like a pen drawing: pale paper and a blue outline. Won parts are solid and bright.
+// Parts the child has not won yet look like a pen drawing: blue, hatched on the shaded side. Won parts are solid and bright.
+// Everything has a dark outline that does not get thinner when the camera is far away.
 const COLORS = { orange: '#ff8a2a', teal: '#19b6ad', mint: '#8fe6df', pink: '#ff7fa8', steel: '#a9b8de', tyre: '#3b4686', yellow: '#ffc83a', red: '#ee4650', white: '#ffffff', frame: '#4a57b8', dark: '#141b4d', blue: '#2f9df4', green: '#42c26b', purple: '#7b5ce0', wood: '#f3c68a', rubber: '#ff9db4' };
 
 function makeStage3D(T) {
@@ -1611,7 +1663,7 @@ function makeStage3D(T) {
   // An outline is a slightly bigger copy of the shape, seen from inside
   const line = (c, w) => once(`line${c}${w}`, () => {
     const m = new T.MeshBasicMaterial({ color: c, side: T.BackSide });
-    m.onBeforeCompile = s => { s.uniforms.fat = { value: w }; s.vertexShader = 'uniform float fat;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * fat;'); };
+    m.onBeforeCompile = s => { s.uniforms.fat = { value: w }; s.vertexShader = 'uniform float fat;\n' + s.vertexShader.replace('#include <begin_vertex>', 'float far = -(modelViewMatrix * vec4(position, 1.)).z; vec3 transformed = position + normal * fat * clamp(far * .27, 1.25, 2.6);'); };
     m.customProgramCacheKey = () => 'line' + w; return m;
   });
   const hulls = new WeakMap();
@@ -1625,6 +1677,15 @@ function makeStage3D(T) {
     hulls.set(geo, g); return g;
   }
   const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+
+  // The pen: a flat blue, with strokes where the sun does not reach
+  const SUN = new T.Vector3(2.2, 9, 6).normalize(), light = c => [1, 3, 5].reduce((s, i, k) => s + parseInt(c.slice(i, i + 2), 16) / 255 * [0.3, 0.59, 0.11][k], 0);
+  const pen = base => once('pen' + base, () => new T.ShaderMaterial({
+    uniforms: { base: { value: new T.Color(base) }, stroke: { value: new T.Color('#5c76e0') }, sun: { value: SUN }, ratio: { value: Math.min(2, devicePixelRatio || 1) } },
+    vertexShader: 'varying vec3 n; void main(){ n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 base; uniform vec3 stroke; uniform vec3 sun; uniform float ratio; varying vec3 n; void main(){ vec2 q = gl_FragCoord.xy / ratio; float gap = abs(fract((q.x + q.y) / 5.) - .5) * 5., wide = clamp((.36 - dot(normalize(n), sun)) * 3.2, 0., 1.5); gl_FragColor = vec4(mix(base, stroke, wide > .05 ? 1. - smoothstep(wide - .45, wide + .45, gap) : 0.), 1.);\n#include <colorspace_fragment>\n}',
+  }));
+  const drawn = c => { const l = light(c); return pen(l > 0.93 ? '#f6f8ff' : l < 0.25 ? '#3f56c4' : mix('#d5deff', '#7f95f3', Math.min(1, (l - 0.25) / 0.6))); };
 
   // ---------- shapes ----------
   function outline2D(d) { // the same path language as the flat drawing: M L H V Q Z
@@ -1719,7 +1780,7 @@ function makeStage3D(T) {
       const glass = new T.Mesh(new T.SphereGeometry(0.21, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), new T.ShaderMaterial({
         transparent: true, depthWrite: false, uniforms: { rim: { value: new T.Color('#1d2558') }, tint: { value: new T.Color('#bfe8ff') } },
         vertexShader: 'varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
-        fragmentShader: 'uniform vec3 rim; uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = 1. - max(dot(normalize(n), normalize(v)), 0.); float edge = smoothstep(.72, .86, f); float shine = smoothstep(.93, .96, dot(normalize(n), normalize(vec3(-.45,.55,.7)))); vec3 c = mix(mix(tint, vec3(1.), shine), rim, edge); gl_FragColor = vec4(c, mix(.13 + shine * .55, 1., edge));\n#include <colorspace_fragment>\n}',
+        fragmentShader: 'uniform vec3 rim; uniform vec3 tint; varying vec3 n; varying vec3 v; void main(){ float f = 1. - max(dot(normalize(n), normalize(v)), 0.); float edge = smoothstep(.62, .74, f); float shine = smoothstep(.93, .96, dot(normalize(n), normalize(vec3(-.45,.55,.7)))); vec3 c = mix(mix(tint, vec3(1.), shine), rim, edge); gl_FragColor = vec4(c, mix(.13 + shine * .55, 1., edge));\n#include <colorspace_fragment>\n}',
       }));
       glass.position.set(px(212), py(88), 0); glass.userData.own = true; glass.renderOrder = 3; br.add(glass); this.glass = glass;
 
@@ -1783,9 +1844,9 @@ function makeStage3D(T) {
         q.traverse(m => {
           if (!m.isMesh) return;
           if (m.userData.only) { m.visible = real && !m.userData.flame; if (!m.userData.color) return; }
-          if (m === this.glass) { m.material.uniforms.rim.value.set(real ? theme.ink : theme.pen); m.material.uniforms.tint.value.set(real ? '#bfe8ff' : theme.paper); return; }
-          if (m.userData.color) m.material = real ? toon(m.userData.color) : flat(m.userData.pen ? theme.pen : m.userData.color === '#1d2558' || m.userData.color === '#26306b' ? mix(theme.pen, theme.paper, 0.75) : id === 'eyes' ? mix(m.userData.color, theme.paper, 0.85) : mix(m.userData.color, theme.paper, 0.26));
-          else if (m.userData.fat) m.material = line(real ? theme.ink : theme.pen, m.userData.fat);
+          if (m === this.glass) { m.material.uniforms.tint.value.set(real ? '#bfe8ff' : '#e4eaff'); return; }
+          if (m.userData.color) m.material = real ? toon(m.userData.color) : m.userData.pen ? pen('#3f56c4') : drawn(m.userData.color);
+          else if (m.userData.fat) m.material = line(theme.ink, m.userData.fat);
         });
       }
     }
@@ -1854,12 +1915,12 @@ function makeStage3D(T) {
       this.ground.material.map = map; this.ground.material.needsUpdate = true; this.s.fog.color.set(hex(v('--far')));
     }
     drag() {
-      let on = null; const c = this.r.domElement; c.style.touchAction = 'pan-y'; c.style.cursor = 'grab';
+      let on = null; const c = this.r.domElement; c.style.touchAction = 'pinch-zoom'; c.style.cursor = 'grab';
       c.addEventListener('pointerdown', e => { on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
       c.addEventListener('pointermove', e => { if (!on) return; this.view.daz = on.a - (e.clientX - on.x) * 0.008; this.view.del = Math.max(-0.3, Math.min(0.75, on.l + (e.clientY - on.y) * 0.004)); });
       const off = e => { if (on && e.type === 'pointerup' && Math.hypot(e.clientX - on.x, e.clientY - on.y) < 6) this.onTap?.(); on = null; c.style.cursor = 'grab'; }; c.addEventListener('pointerup', off); c.addEventListener('pointercancel', off);
     }
-    resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
+    resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.view.up = null; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
     setParts(got) { this.got = new Set(got); this.robot.dress(this.got, this.colors); }
 
     // ----- building the road from maps -----
@@ -1956,12 +2017,12 @@ function makeStage3D(T) {
     frameOn(what, at = 0, now = false) {
       this.framing = [what, at]; const b = new T.Box3();
       if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
-      const v = this.view, close = what === 'robot' || what === 'home', el = close ? 0.2 : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 0.72 : v.az, c = b.getCenter(new T.Vector3()), tv = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = tv * this.cam.aspect;
+      const v = this.view, close = what === 'robot' || what === 'home', el = what === 'home' ? 0.33 : close ? 0.2 : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
       const f = new T.Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)), r = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), u = new T.Vector3().crossVectors(r, f);
       let d = 2.4; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new T.Vector3(x, y, z).sub(c), z1 = q.dot(f); d = Math.max(d, Math.abs(q.dot(r)) / th - z1, Math.abs(q.dot(u)) / tv - z1); }
       this.want = { dist: d, target: c, el, az }; if (now) { v.dist = d; v.target.copy(c); v.cel = el; v.caz = az; }
     }
-    headOnScreen() { const p = this.robot.root.position.clone(); p.y += 1.5; p.project(this.cam); return { x: (p.x + 1) / 2 * this.el.clientWidth, y: (1 - p.y) / 2 * this.el.clientHeight }; }
+    headOnScreen() { const p = this.robot.root.position.clone(), q = p.clone(), H = this.el.clientHeight; p.y += 1.5; p.project(this.cam); q.project(this.cam); return { x: (p.x + 1) / 2 * this.el.clientWidth, y: (1 - p.y) / 2 * H, tall: (p.y - q.y) / 2 * H }; }
 
     // ----- what the robot does -----
     enter(i) { const l = this.levels[i]; this.offset = l.offset; this.noMarks = !!l.river; this.put(l.start.x, l.start.z, l.dirIndex); }
@@ -2069,6 +2130,7 @@ function makeStage3D(T) {
       const v = this.view, w = this.want, s = 1 - Math.pow(0.002, dt);
       if (this.framing?.[0] === 'follow') { const p = this.robot.root.position; w.target.set(p.x + 0.7, 0.62, p.z); }
       if (w) { v.dist += (w.dist - v.dist) * s; v.target.lerp(w.target, s); v.cel += (w.el - v.cel) * s; v.caz += (w.az - v.caz) * s; }
+      const W = this.el.clientWidth, H = this.el.clientHeight, up = Math.abs(this.pad - (v.up || 0)) < 0.5 ? this.pad : (v.up || 0) + (this.pad - (v.up || 0)) * s; if (up !== v.up && H) { v.up = up; this.cam.setViewOffset(W, H, 0, up / 2, W, H); }
       const az = v.caz + v.daz, el = Math.max(0.08, Math.min(1.35, v.cel + v.del));
       this.cam.position.set(v.target.x + Math.sin(az) * Math.cos(el) * v.dist, v.target.y + Math.sin(el) * v.dist, v.target.z + Math.cos(az) * Math.cos(el) * v.dist); this.cam.lookAt(v.target);
       if (this.quake > 0) { this.quake = Math.max(0, this.quake - dt * 3); if (!this.calm) { const a = this.quake * this.quake * v.dist * 0.006; this.cam.position.x += Math.sin(t * 71) * a; this.cam.position.y += Math.sin(t * 83 + 1) * a; } }
@@ -2115,9 +2177,10 @@ class StageFlat extends StageBase {
   frameOn(what, at = 0, now) {
     this.framing = [what, at]; const S = 60, l = this.levels[at], b = this.bot;
     this.want = what === 'level' ? { x: l.offset.x * S - 40, y: l.offset.z * S - 80 - (l.river ? 20 : 0), w: l.w * S + 80, h: l.map.length * S + 110 + (l.river ? 50 : 0) } : what === 'robot' || what === 'home' ? { x: b.x * S - 60, y: b.z * S - 80, w: 180, h: 150 } : { x: b.x * S - 150, y: b.z * S - 130, w: 360, h: 260 };
+    this.want.h /= Math.max(0.35, 1 - this.pad / (this.el.clientHeight || 1));
     if (now) this.view = { ...this.want };
   }
-  headOnScreen() { const S = 60, r = this.board.getBoundingClientRect(), v = this.view, k = Math.min(r.width / v.w, r.height / v.h); return { x: r.width / 2 + ((this.bot.x + 0.5) * S - v.x - v.w / 2) * k, y: r.height / 2 + ((this.bot.z + 0.5) * S - 78 - v.y - v.h / 2) * k }; }
+  headOnScreen() { const S = 60, r = this.board.getBoundingClientRect(), v = this.view, k = Math.min(r.width / v.w, r.height / v.h); return { x: r.width / 2 + ((this.bot.x + 0.5) * S - v.x - v.w / 2) * k, y: r.height / 2 + ((this.bot.z + 0.5) * S - 78 - v.y - v.h / 2) * k, tall: 78 * k }; }
   clearMarks() { this.marks = []; this.opened.clear(); this.draw(); }
   async openGate(x, z) { this.sound('gate'); this.opened.add(x + ',' + z); this.draw(); await this.wait(450); }
   async turn(res) { const b = this.bot, a = b.dir, era = this.era; this.sound('turn', res.turn); await this.tween(430, (e, k) => { b.turning = (a + res.turn * (e - Math.sin(k * Math.PI * 2) * 0.045)) * 90; b.a = Math.sin(k * Math.PI) * 7 * res.turn; }); if (era !== this.era) return; b.turning = null; b.a = 0; b.dir = res.dir; }
@@ -2248,13 +2311,63 @@ class StageFlat extends StageBase {
   async function onStage(levels, opts) { // the last call wins if the child clicks fast
     const token = onStage.token = {}, host = $('#stage'); await loading;
     if (token !== onStage.token || !host?.isConnected) return false;
-    host.classList.add('on'); stage.attach(host); stage.speed = speed(); stage.setParts(parts()); stage.load(levels, opts); return true;
+    host.classList.add('on'); stage.attach(host); stage.speed = speed(); stage.setParts(parts()); stage.load(levels, opts); room(); return true;
   }
   const speed = () => +read('robot-road-speed') || 1;
   const soundIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="box" d="M3 9.5 H7 L12 5 V19 L7 14.5 H3Z"/>${Sound.on ? '<path d="M15.5 9 Q18 12 15.5 15 M18 6 Q22.5 12 18 18"/>' : '<path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5"/>'}</svg>`;
-  const stageHTML = () => `<div class="stage" id="stage"><div class="knobs"><button class="sound" aria-label="Sound" aria-pressed="${Sound.on}">${soundIcon()}</button><button class="speed" aria-label="Robot speed">×${speed()}</button></div><p class="wake">The robot is waking up…</p><ul class="log" id="log" aria-live="polite"></ul><form class="ask" id="ask" hidden><label for="reply"></label><input id="reply" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Answer</button></form></div>`;
+  const stageHTML = () => `<div class="stage" id="stage"><div class="knobs"><button class="sound" aria-label="Sound" aria-pressed="${Sound.on}">${soundIcon()}</button><button class="speed" aria-label="Robot speed">×${speed()}</button></div><p class="wake">The robot is waking up…</p><ul class="log" id="log" aria-live="polite"></ul><form class="ask" id="ask" hidden><label for="reply"></label><input id="reply" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button>Answer</button></form><div class="notes" id="res" aria-live="polite"></div></div>`;
   app.addEventListener('click', e => { const b = e.target.closest('.sound'); if (!b) return; Sound.set(!Sound.on); b.innerHTML = soundIcon(); b.setAttribute('aria-pressed', Sound.on); });
   app.addEventListener('click', e => { const b = e.target.closest('.speed'); if (!b) return; const v = speed() === 1 ? 2 : 1; write('robot-road-speed', v); b.textContent = '×' + v; if (stage) stage.speed = v; });
+  // What the page says stands under the robot. An empty text takes it away
+  const SHUT = '<button class="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>';
+  function note(kind, html) { $('#res').innerHTML = html ? `<div class="res ${kind}">${kind === 'win' ? '' : SHUT}${html}</div>` : ''; fit(); }
+  app.addEventListener('click', e => { if (e.target.closest('.res .shut')) note(); });
+
+  // ---------- the window: the game always fits into it ----------
+  const NARROW = matchMedia('(max-width:859px) and (min-height:521px),(max-width:639px)'), TOUCH = matchMedia('(pointer:coarse)'), PHONE = TOUCH.matches && Math.min(screen.width, screen.height) < 600;
+  const need = { sample: 0, code: 0, wide: 0 }; // lines of the sample, lines of the program, the longest line
+  const between = (a, x, b) => Math.max(a, Math.min(b, x));
+  function fit() {
+    const vv = window.visualViewport, whole = document.documentElement.clientHeight; // a keyboard on the screen makes the visible part smaller
+    app.classList.toggle('typing', fingers && (PHONE || (!!vv && vv.height < whole * 0.75)));
+    if (vv && vv.scale < 1.05) { app.style.height = `${vv.height}px`; app.style.top = `${vv.offsetTop}px`; }
+    const side = $('.side'), ch = $('#ch');
+    if (side) { // the stops of the road are as big as the list of five lessons leaves them
+      const li = ch.querySelectorAll('li'), five = li.length ? (5 - li.length) * li[0].offsetHeight : 0, gap = parseFloat(getComputedStyle(side).rowGap), list = ch.offsetHeight && getComputedStyle(ch).position !== 'absolute' ? ch.scrollHeight + 6 + five + gap : 0;
+      side.style.setProperty('--tile', `${Math.floor(between(40, (side.clientHeight - $('.go').offsetHeight - list - gap - 8) / 2, 120))}px`);
+    }
+    const box = $('.lesson'), work = $('#work');
+    if (box && work) {
+      const narrow = NARROW.matches, keys = app.classList.contains('typing'), running = app.classList.contains('running'), all = box.clientHeight, gap = parseFloat(getComputedStyle(work).rowGap) || 10;
+      const page = $('#page'), code = $('#ed'), kids = [...work.children].filter(c => c.offsetHeight && c !== page), sample = work.querySelector('.sample')?.offsetHeight ? need.sample : 0, own = Math.max(4, need.sample, need.code) + 1;
+      const rest = kids.reduce((h, c) => h + (c.matches('.sample,.ed') ? 0 : c.offsetHeight), gap * (kids.length - 1)) + (code ? 22 : 0) + (sample ? 22 : 0) + (narrow ? gap : 0);
+      // letters as big as the window allows; on a touch screen not under 16, or the browser zooms in
+      const least = TOUCH.matches ? 16 : 13, low = TOUCH.matches ? 22 : 19, letters = need.wide * 0.602 || 1, robot = narrow && !keys ? all * (running ? 0.5 : 0.4) : 0;
+      const line = n => between(low, Math.floor((all - rest - robot) / n), 28), type = (row, wide) => Math.min(17, Math.max(least, row * 0.66), Math.max(least, wide / letters));
+      // the sample above the program, or side by side like an open book: what gives bigger letters
+      const half = work.clientWidth / 2 - 56; let row = line(code ? sample + own : 1), size = type(row, work.clientWidth - 72); const book = !!sample && half / letters >= Math.max(14.5, least) && type(line(own), half) > size + 0.4 || (!!sample && narrow && half / letters >= least);
+      if (book) { row = line(own); size = type(row, half); } work.classList.toggle('book', book);
+      const small = narrow && !book ? row - 3 : row; // the sample may be a bit smaller than the program
+      code?.style.setProperty('--rows', own); for (const [k, v] of [['row', row], ['size', size], ['srow', small], ['ssize', Math.min(size, small * 0.72)]]) box.style.setProperty(`--${k}`, `${v.toFixed(1)}px`);
+      if (!narrow) box.style.gridTemplateRows = ''; else if (keys) box.style.gridTemplateRows = 'auto minmax(0,1fr)'; else {
+        const lines = !code ? 0 : own * row + (book ? 0 : sample * small), tight = rest + 3 * row + (sample && !book ? 2 * small : 0);
+        const text = page && [...page.children].reduce((h, c) => h + c.offsetHeight + 12, 32 + gap);
+        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? 0.5 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * 0.64))}px minmax(0,1fr)`;
+      }
+    }
+    room();
+  }
+  // The road moves up, so that a message or a question does not hide it
+  function room() {
+    const host = $('#stage'); if (!host) return;
+    const top = [$('#ask'), $('#res .res')].find(x => x && x.offsetHeight), px = top && !(NARROW.matches && app.classList.contains('typing')) ? top.offsetHeight + 12 : 0;
+    host.style.setProperty('--pad', `${px}px`); stage?.room(px);
+  }
+  addEventListener('resize', fit); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit); document.fonts?.ready.then(fit);
+  // On a phone the keyboard takes half of the screen: while the child types, the code gets all the rest
+  let fingers = false, calmDown = 0;
+  app.addEventListener('focusin', e => { if (!e.target.matches('#code,#line')) return; clearTimeout(calmDown); app.classList.remove('running'); fingers = TOUCH.matches; fit(); });
+  app.addEventListener('focusout', e => { if (e.target.matches('#code,#line')) calmDown = setTimeout(() => { fingers = false; fit(); }, 250); }); // later, so that a tap on a button still hits it
 
   // ---------- running a program ----------
   function logLine(t, who = '') { const u = $('#log'); if (!u) return; u.insertAdjacentHTML('beforeend', `<li class="${who}">${esc(t)}</li>`); while (u.children.length > 4) u.firstChild.remove(); }
@@ -2285,8 +2398,8 @@ class StageFlat extends StageBase {
     return e => new Promise(done => {
       const f = $('#ask'), i = $('#reply'), num = e.need === 'integer';
       f.querySelector('label').textContent = e.bad !== undefined ? `“${e.bad.slice(0, 20)}” is not a number. Type a number:` : num ? 'The robot is listening. Type a number:' : e.need === 'enter' ? 'The robot is waiting. Press Answer.' : 'The robot is listening. Type your answer:';
-      stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); i.focus({ preventScroll: true });
-      const end = v => { stage.listening = false; f.hidden = true; f.parentNode.classList.remove('asking'); me.stopAsk = null; done(v); };
+      stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); room(); i.focus({ preventScroll: true });
+      const end = v => { stage.listening = false; f.hidden = true; f.parentNode.classList.remove('asking'); room(); me.stopAsk = null; done(v); };
       me.stopAsk = () => end('');
       f.onsubmit = q => { q.preventDefault(); end(i.value); };
     });
@@ -2310,11 +2423,13 @@ class StageFlat extends StageBase {
       if (/[\u2018\u2019\u201A\u201B]/.test(el.value)) { const p = el.selectionStart; el.value = el.value.replace(/[\u2018\u2019\u201A\u201B]/g, "'"); el.setSelectionRange(p, p); }
     });
   }
+  // Shows the coloured line if the program is longer than the box
+  function inView(el) { const box = el.closest('.scroll'); if (el.hidden || !box) return; const a = el.offsetTop, b = a + el.offsetHeight + 8; if (a < box.scrollTop) box.scrollTop = Math.max(0, a - 8); else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; }
   const FIELD = 'spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"';
   function editor(host, value, changed, start) {
-    host.innerHTML = `<div class="nums" aria-hidden="true"></div><div class="pad"><div class="layer"><i class="row now" hidden></i><i class="row bad" hidden></i><pre aria-hidden="true"></pre><textarea id="code" aria-label="Your program" ${FIELD} wrap="off"></textarea></div></div>`;
+    host.innerHTML = `<div class="scroll"><div class="sheet"><div class="nums" aria-hidden="true"></div><div class="pad"><div class="layer"><i class="row now" hidden></i><i class="row bad" hidden></i><pre aria-hidden="true"></pre><textarea id="code" aria-label="Your program" ${FIELD} wrap="off"></textarea></div></div></div></div>`;
     const ta = host.querySelector('textarea'), pre = host.querySelector('pre'), nums = host.querySelector('.nums'), bad = host.querySelector('.row.bad'), now = host.querySelector('.row.now'); let badLine = 0;
-    const place = (el, n) => { el.hidden = !n; el.style.top = `calc(var(--cell)*${n - 1} + 10px)`; };
+    const place = (el, n) => { el.hidden = !n; el.style.top = `calc(var(--row)*${n - 1} + 8px)`; inView(el); };
     const draw = () => { pre.innerHTML = paint(ta.value) + (ta.value.endsWith('\n') || !ta.value ? ' ' : ''); nums.innerHTML = ta.value.split('\n').map((_, i) => `<div class="${i + 1 === badLine ? 'bad' : ''}">${i + 1}</div>`).join(''); place(bad, badLine); };
     const type = t => { if (!document.execCommand('insertText', false, t)) { ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } };
     ta.value = value; draw(); byHand(ta);
@@ -2323,6 +2438,8 @@ class StageFlat extends StageBase {
       const p = ta.selectionStart, v = ta.value, a = v.lastIndexOf('\n', p - 1) + 1, w = v.slice(a, p);
       if (/^ +(end\.)$/i.test(w) || (/^ +begin$/i.test(w) && !/\bbegin\b/i.test(v.slice(0, a)))) { ta.setSelectionRange(a, a + w.match(/^ */)[0].length); document.execCommand('delete'); const q = a + w.trim().length; ta.setSelectionRange(q, q); return; }
       badLine = 0; draw(); changed(ta.value);
+      const line = v.slice(0, p).split('\n').length - 1, h = parseFloat(getComputedStyle(pre).lineHeight), box = host.firstChild; // the line under the fingers stays in sight
+      if ((line + 1) * h + 16 > box.scrollTop + box.clientHeight) box.scrollTop = (line + 1) * h + 16 - box.clientHeight; else if (line * h < box.scrollTop) box.scrollTop = line * h;
     });
     ta.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -2345,7 +2462,7 @@ class StageFlat extends StageBase {
   const sampleHTML = (sample, typed) => sample.split('\n').map((s, i) => { const f = typed ? follow(typed[i] || '', s) : { n: 0 }; return `<span class="got">${esc(s.slice(0, f.n))}</span>${f.bad ? `<span class="look">${esc(s[f.n] || ' ')}</span>${esc(s.slice(f.n + 1))}` : esc(s.slice(f.n))}`; }).join('\n');
 
   // ---------- home ----------
-  const leave = v => { stopRun(); view = v; onStage.token = null; stage?.settle(); stage?.hush(); };
+  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party'); onStage.token = null; stage?.settle(); stage?.hush(); };
   function roadLevels() { return open.map(ch => { const p = ch.project, r = state.runs[ch.n]; return { ...levelOf(p, r?.v ?? p.vary?.[2]), name: [`Stop ${ch.n}`, ch.stop], next: ch.n < open.length }; }); }
   let talkN = -1;
   function tapped() {
@@ -2358,117 +2475,132 @@ class StageFlat extends StageBase {
     if (r.name && parts().length < 10) L.push(`${10 - parts().length} more parts, and I can fly!`);
     talkN++; stage.settle(); stage.say(L[talkN % L.length], 2600).then(ok => ok && stage.hush()); if (talkN % 3 === 0) stage.cheer(); else stage.hop();
   }
+  // One stop of the road: what the chapter is about and its lessons
   function chapterHTML(ch, now) {
-    const got = !ch.soon && done(ch.project.id), icon = `<span class="ic">${partSVG(ch.part, got)}</span>`, title = ch.soon ? ch.projectTitle : ch.project.title;
-    const info = `<b>${ch.n}. ${esc(ch.title)}${ch.soon ? '<em>soon</em>' : ''}</b><span>${esc(ch.about)}</span>`;
-    if (ch.soon) return `<div class="ch soon"><div class="row">${icon}<span class="tx">${info}<span>Project “${esc(title)}”: ${esc(ch.partName.toLowerCase())}</span></span></div></div>`;
-    const steps = STEPS.filter(s => s.ch === ch);
-    return `<details class="ch" ${now?.ch === ch || (openAll && !got) ? 'open' : ''}><summary><span class="row">${icon}<span class="tx">${info}<span class="now">${got ? `You have the ${esc(ch.partName.toLowerCase())}!` : `Project “${esc(title)}”: ${esc(ch.partName.toLowerCase())}`}</span></span></span></summary><ol>${steps.map((s, i) => {
+    const got = !ch.soon && done(ch.project.id), title = ch.soon ? ch.projectTitle : ch.project.title, part = esc(ch.partName.toLowerCase());
+    const info = `${SHUT}<div class="tx"><b>${ch.n}. ${esc(ch.title)}</b><span class="about">${esc(ch.about)}</span><span class="gain">${got ? `You have the ${part}!` : `Project “${esc(title)}” gives the ${part}`}</span>${ch.soon ? '<span>This chapter comes soon.</span>' : ''}</div>`;
+    if (ch.soon) return info;
+    return `${info}<ol>${STEPS.filter(s => s.ch === ch).map((s, i) => {
       const c = done(s.id) ? 'done' : s === now ? 'now' : unlocked(s) ? '' : 'lock', dot = `<span class="dot">${c === 'done' ? TICK : c === 'lock' ? LOCK : s.p ? '!' : i + 1}</span>`;
       return `<li class="${c}">${c === 'lock' ? `<span>${dot}${esc(s.name)}</span>` : `<a href="${s.href}">${dot}${esc(s.name)}</a>`}</li>`;
-    }).join('')}</ol></details>`;
+    }).join('')}</ol>`;
   }
   function home() {
     leave('home');
-    const now = current(), n = parts().length, d = due().length, next = CHAPTERS.find(c => c.soon), know = cardIds().length;
-    app.innerHTML = `<div class="home">
-      <header class="hello"><h1>Robot Road</h1><p>A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p></header>
-      ${stageHTML()}
-      <div class="go">
-        ${now ? `<a class="btn" href="${now.href}">${Object.keys(state.done).length || Object.keys(state.at).length ? 'Next: ' + esc(now.p ? 'project ' + now.p.title : now.name) : 'Start'}</a>` : `<p>You finished every open chapter! The next one is “${esc(next.title)}”. It comes soon.</p>`}
-        <div class="two">${d ? `<a class="btn line" href="#warm-up">Warm-up: ${Pascal.count(d, 'command', 'commands')}</a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${Pascal.count(n, 'stop', 'stops')}</a>` : ''}</div>
-        ${know ? `<dl><div><dt>Commands you know</dt><dd>${know}</dd></div><div><dt>Letters typed by hand</dt><dd>${state.typed.toLocaleString('en-US')}</dd></div><div><dt>Real parts</dt><dd>${n} of 10</dd></div></dl>` : ''}
-      </div>
-      <section class="list" aria-label="Chapters">${[...new Set(CHAPTERS.map(c => c.level))].map(l => `<h3>${l}</h3>${CHAPTERS.filter(c => c.level === l).map(c => chapterHTML(c, now)).join('')}`).join('')}
-        <details class="parents"><summary>For parents</summary><div>
-          <p>Every program is typed by hand: pasting is switched off. Each command comes back in the warm-up after 1, 3, 7 and 16 days.</p>
-          <p>Lessons open one by one. To look at all of them now, open them here. This works only on this device.</p>
-          <button class="btn line" id="all">${openAll ? 'Open lessons one by one' : 'Open all lessons'}</button>
-          <p id="saved"></p>
-          <p>If you tried the lessons yourself, start over before your child begins.</p>
-          <button class="quiet" id="reset">Start over</button>
-        </div></details></section></div>`;
+    const now = current(), n = parts().length, d = due().length, next = CHAPTERS.find(c => c.soon), know = cardIds().length, fresh = !Object.keys(state.done).length && !Object.keys(state.at).length;
+    const tile = ch => { const got = !ch.soon && done(ch.project.id); return `<li><button class="${ch.soon ? 'soon' : got ? 'done' : ''}" data-n="${ch.n}" aria-label="Chapter ${ch.n}: ${esc(ch.title)}"><i>${ch.n}</i>${partSVG(ch.part, got)}${got ? `<span class="tick">${TICK}</span>` : ''}</button></li>`; };
+    app.innerHTML = `<header class="bar"><h1>Robot Road</h1>${know ? `<p class="score"><span><b>${know}</b> commands</span><span><b>${state.typed.toLocaleString('en-US')}</b> letters typed</span><span><b>${n}</b> of 10 parts</span></p>` : ''}<button class="quiet" id="grown">For parents</button></header>
+      <section class="home">${stageHTML()}<div class="side">
+        <div class="go">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
+          ${now ? `<a class="btn" href="${now.href}">${fresh ? 'Start' : 'Next: ' + esc(now.p ? 'project ' + now.p.title : now.name)}</a>` : `<p>You finished every open chapter! The next one is “${esc(next.title)}”. It comes soon.</p>`}
+          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}</div>
+        <ol class="map" aria-label="Chapters">${CHAPTERS.map(tile).join('')}</ol><div class="ch" id="ch"></div></div></section>`;
     const at = Math.min(n, open.length - 1);
     onStage(roadLevels(), { mode: 'home', at }).then(ok => { if (ok && n >= open.length) { const l = stage.levels[at]; stage.put(l.end.x, l.end.z, 0); stage.frameOn('home', at, true); } });
-    $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); home(); $('.parents').open = true; $('#all').focus(); };
-    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1 }); save(); home(); scrollTo(0, 0); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
-    saved();
+    const show = ch => { for (const b of document.querySelectorAll('.map button')) { b.classList.toggle('sel', +b.dataset.n === ch.n); b.setAttribute('aria-pressed', +b.dataset.n === ch.n); } $('#ch').innerHTML = chapterHTML(ch, now); $('#ch').scrollTop = 0; fit(); };
+    show(now?.ch || open[open.length - 1]);
+    $('.map').onclick = e => { const b = e.target.closest('button'); if (b) { show(CHAPTERS[b.dataset.n - 1]); $('.home').classList.add('picked'); } };
+    $('#ch').onclick = e => { if (e.target.closest('.shut')) $('.home').classList.remove('picked'); };
+    $('#grown').onclick = grown; fit();
   }
   function saved() { const p = $('#saved'); if (p) p.textContent = cloud && !cloud.off ? 'Progress is saved in your Claude account, so the robot is the same on all your devices.' : 'Progress is saved in this browser. On another device the robot starts from the beginning.'; }
+  // A sheet for parents over the game
+  function grown() {
+    const o = document.createElement('div'); o.className = 'over'; o.id = 'over';
+    o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="For parents">${SHUT}<h2>For parents</h2>
+      <p>Every program is typed by hand: pasting is switched off. Each command comes back in the warm-up after 1, 3, 7 and 16 days.</p>
+      <p>Lessons open one by one. To look at all of them now, open them here, on this device. Inside a lesson the three steps still open one after another.</p>
+      <button class="btn line" id="all">${openAll ? 'Open lessons one by one' : 'Open all lessons'}</button>
+      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins.</p><button class="quiet" id="reset">Start over</button></div>`;
+    app.append(o); saved(); const shut = () => { o.remove(); $('#grown')?.focus(); }; o.querySelector('.shut').focus();
+    o.onclick = e => { if (e.target === o || e.target.closest('.shut')) shut(); }; o.onkeydown = e => { if (e.key === 'Escape') shut(); };
+    $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); home(); grown(); $('#all').focus(); };
+    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1 }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
+  }
 
   // ---------- lesson and project ----------
   const NAMES = { type: 'Type it', change: 'Change it', memory: 'From memory' };
   let ed = null;
   function lesson(s) {
     leave('lesson');
-    const { l, ch, p } = s, at = state.at[s.id], warm = l && at === undefined && !done(s.id) ? beforeLesson() : [];
-    app.innerHTML = `<nav class="bar"><a class="back" href="#robot">${BACK}Road</a><span>${ch.n}. ${esc(ch.title)}</span></nav>
-      <article class="lesson"><div class="read"><h1 tabindex="-1">${esc(s.name)}</h1><details class="why" open><summary>${l ? 'New today' : 'The story'}</summary>${(l || p).text.map(t => `<p>${md(t)}</p>`).join('')}</details></div>${stageHTML()}<div class="work" id="work"></div></article>`;
-    scrollTo(0, 0); $('h1').focus({ preventScroll: true });
-    if (p) round(s, p, 0); else if (warm.length) { onStage([{ map: ['..S..'] }], { mode: 'robot' }); tabs(s, 'warm'); drill(warm, 'Before we start: what do your fingers remember?', () => { state.at = { ...state.at, [s.id]: 0 }; save(); round(s, l.rounds[0], 0); }); } else round(s, l.rounds[Math.min(at || 0, l.rounds.length - 1)], Math.min(at || 0, l.rounds.length - 1));
+    const { l, p } = s, at = state.at[s.id], fresh = at === undefined && !done(s.id), warm = l && fresh ? beforeLesson() : [];
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1">${esc(s.name)}</h1>${l ? '<ol class="tabs" id="tabs" aria-label="Steps of the lesson"></ol>' : ''}<button class="quiet" id="rule">${l ? 'Rule' : 'Story'}</button></header>
+      <article class="lesson ${p ? 'project' : ''}"><section class="work" id="work"></section>${stageHTML()}</article>`;
+    s.warm = false; $('h1').focus({ preventScroll: true }); $('#rule').onclick = () => { if ($('#page')) $('#page .btn').click(); else page(s, 'Back to the program'); };
+    if (p) { round(s, p, 0); if (fresh && !ed.value) page(s, 'Start'); return; }
+    const start = () => { round(s, l.rounds[0], 0); page(s, 'Let us type!'); };
+    if (warm.length) { onStage([{ map: ['..S..'] }], { mode: 'robot' }); steps(s, 'warm'); $('#rule').hidden = true; drill(warm, 'Before we start: what do your fingers remember?', () => { $('#rule').hidden = false; state.at = { ...state.at, [s.id]: 0 }; save(); start(); }); return; }
+    if (fresh) { start(); return; }
+    const i = Math.min(at || 0, l.rounds.length - 1); round(s, l.rounds[i], i);
   }
-  function tabs(s, now) {
-    const at = state.at[s.id] ?? (done(s.id) ? 3 : 0), warm = now === 'warm' || s.warm; s.warm = warm;
-    $('#work').innerHTML = `<ol class="tabs">${warm ? `<li class="${now === 'warm' ? 'on' : 'done'}"><span>Warm-up</span></li>` : ''}${s.l.rounds.map((r, i) => { const c = i === now ? 'on' : i < at || done(s.id) ? 'done' : ''; return `<li class="${c}">${(i <= at && now !== 'warm') || done(s.id) || openAll ? `<button data-i="${i}">${NAMES[r.kind]}</button>` : `<span>${NAMES[r.kind]}</span>`}</li>`; }).join('')}</ol><div id="panel"></div>`;
-    for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => round(s, s.l.rounds[+b.dataset.i], +b.dataset.i);
+  // What is new in this lesson: a page over the editor
+  function page(s, button) {
+    const { l, p, ch } = s, o = document.createElement('div'); o.className = 'page'; o.id = 'page';
+    o.innerHTML = `<h2>${l ? 'New today' : 'The story'}</h2>${(l || p).text.map(t => `<p>${md(t)}</p>`).join('')}${p ? `<div class="win-part">${partSVG(ch.part, done(s.id))}<p>${done(s.id) ? `The robot already has this part: <b>${esc(ch.partName.toLowerCase())}</b>. If you write a better program, he will use it in the Big Run.` : `For this project the robot gets: <b>${esc(ch.partName.toLowerCase())}</b>. Nobody shows you the program. It is all yours!`}</p></div>` : ''}<button class="btn">${button}</button>`;
+    const w = $('#work'); w.classList.add('reading'); w.append(o); const b = o.querySelector('.btn'); b.onclick = () => { o.remove(); w.classList.remove('reading'); fit(); if (!TOUCH.matches) ed.focus(); }; b.focus({ preventScroll: true }); fit();
+  }
+  // The steps of a lesson. While the lesson is not finished, they open only one after another; then all of them are open
+  function steps(s, now) {
+    const all = done(s.id), at = now === 'warm' ? -1 : state.at[s.id] ?? 0, name = r => NAMES[r.kind], here = now === 'warm' ? 'Warm-up' : name(s.l.rounds[now]); s.warm = s.warm || now === 'warm';
+    $('#tabs').innerHTML = (s.warm && !all ? `<li class="${now === 'warm' ? 'on' : 'done'}"><span>${now === 'warm' ? '' : TICK}Warm-up</span></li>` : '') + s.l.rounds.map((r, i) => i === now ? `<li class="on"><span aria-current="step">${name(r)}</span></li>` : `<li class="${all || i < at ? 'done' : i === at ? 'next' : 'lock'}"><button data-i="${i}" ${all || i === at ? '' : 'aria-disabled="true"'}>${all || i < at ? TICK : i === at ? '' : LOCK}${name(r)}</button></li>`).join('');
+    for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { const i = +b.dataset.i; if (all || i === at) { round(s, s.l.rounds[i], i); if (!TOUCH.matches) ed.focus(); } else toast(i < at ? 'You did this step. Finish the lesson, then all steps are open.' : `First finish “${here}”.`); };
   }
 
   function round(s, r, i) {
-    stopRun();
+    stopRun(); app.classList.remove('running'); $('#work').className = 'work';
     const { l, ch, p } = s, key = `${s.id}:${i}`, sample = r.sample || l?.sample, live = r.kind === 'type' && !l.buggy, showIt = sample && r.kind !== 'memory';
-    if (l) tabs(s, i); else $('#work').innerHTML = '<div id="panel"></div>';
-    $('.why').open = i === 0;
+    if (l) steps(s, i);
     const goals = ok => p.goals.map((g, k) => `<li class="${ok[k] ? 'ok' : ''}"><span class="dot">${ok[k] ? TICK : ''}</span>${esc(g)}</li>`).join('');
-    $('#panel').innerHTML = `<div class="task">${p ? `<div class="win-part">${partSVG(ch.part, done(s.id))}<p>${done(s.id) ? `The robot already has this part: <b>${esc(ch.partName.toLowerCase())}</b>. If you write a better program, he will use it in the Big Run.` : `For this project the robot gets: <b>${esc(ch.partName.toLowerCase())}</b>. Nobody shows you the program. It is all yours!`}</p></div><ul class="goals" id="goals">${goals(done(s.id) ? p.goals.map(() => true) : [])}</ul>` : `<p>${md(r.task)}</p>`}</div>
-      ${showIt ? `<div class="sample ${l.buggy ? 'buggy' : ''}"><span>${l.buggy ? (r.sample ? 'This program gets lost' : 'This program has bugs') : 'Sample'}</span><pre id="smp">${sampleHTML(sample)}</pre></div>` : ''}
+    $('#work').innerHTML = `<div class="task ${p ? 'list' : ''}">${p ? `<ul class="goals" id="goals">${goals(done(s.id) ? p.goals.map(() => true) : [])}</ul>` : `<p>${md(r.task)}</p>`}</div>
+      ${showIt ? `<div class="sample ${l.buggy ? 'buggy' : ''}"><span>${l.buggy ? (r.sample ? 'Gets lost' : 'Has bugs') : 'Sample'}</span><pre id="smp">${sampleHTML(sample)}</pre></div>` : ''}
       <div class="ed" id="ed"></div>
-      <div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="tip">Hint</button>${r.kind === 'memory' ? '<button class="btn line" id="peek">Peek</button>' : ''}<button class="quiet" id="clear">Clear</button></div>
-      <div class="hint" id="hint" hidden></div><div id="res" aria-live="polite"></div>`;
+      <div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="tip">Hint</button>${r.kind === 'memory' ? '<button class="btn line" id="peek">Peek</button>' : ''}<button class="quiet" id="clear">Clear</button></div>`;
+    $('#res').innerHTML = ''; $('#log').textContent = '';
     const me = { peeked: false, again: false, fails: 0, v: r.vary ? r.vary[Math.floor(Math.random() * r.vary.length)] : undefined, fresh: true };
     const follow1 = v => { if (live && $('#smp')) $('#smp').innerHTML = sampleHTML(sample, v.split('\n')); };
-    $('#ed').style.setProperty('--rows', Math.max(5, (sample || '').split('\n').length + 1));
-    ed = editor($('#ed'), done(s.id) && !p ? '' : state.code[key]?.s || '', v => { state.code = { ...state.code, [key]: { t: Date.now(), s: v } }; save(); follow1(v); }, () => $('#run').click());
-    follow1(ed.value);
+    const count = v => { const n = v.split('\n').length; if (n !== need.code) { need.code = n; fit(); } };
+    Object.assign(need, { sample: showIt ? sample.split('\n').length : 0, code: 0, wide: Math.max(...(sample || r.answer).split('\n').map(x => x.length)) }); 
+    ed = editor($('#ed'), done(s.id) && !p ? '' : state.code[key]?.s || '', v => { state.code = { ...state.code, [key]: { t: Date.now(), s: v } }; save(); follow1(v); count(v); }, () => $('#run').click());
+    follow1(ed.value); count(ed.value); fit();
     const show = () => onStage([{ ...levelOf(r, me.v), name: p ? [`Stop ${ch.n}`, ch.stop] : null }], { mode: r.map.length === 1 && /^\.*S\.*$/.test(r.map[0]) && !r.free ? 'robot' : 'road' });
     show();
 
     // looking at a program for a moment, then typing it from the head
     const glance = (code, sec) => {
       if ($('.glance')) return; const g = document.createElement('div'); g.className = 'glance'; g.innerHTML = `<pre>${paint(code)}</pre><i style="animation-duration:${sec}s"></i>`; $('#ed').append(g); ed.lock(true);
-      setTimeout(() => { g.remove(); ed.lock(false); if (g.isConnected !== undefined && view === 'lesson') ed.focus(); }, sec * 1000);
+      setTimeout(() => { const here = g.isConnected; g.remove(); if (here) { ed.lock(false); ed.focus(); } }, sec * 1000);
     };
     if ($('#peek')) $('#peek').onclick = () => { me.peeked = true; glance(sample, 6); };
     const hints = p ? [...p.hints] : [r.hint || l.hint]; let h = 0;
+    const hint = () => { const t = hints[h++]; $('#tip').textContent = h === hints.length ? 'Show me' : `Hint ${h + 1}`; return `<p>${tell(t)}</p>`; };
     $('#tip').onclick = () => {
-      const box = $('#hint'); box.hidden = false;
-      if (h < hints.length) { box.insertAdjacentHTML('beforeend', `<p>${tell(hints[h++])}</p>`); if (h === hints.length) $('#tip').textContent = 'Show me'; else $('#tip').textContent = 'One more hint'; } else { me.peeked = r.kind === 'memory' || me.peeked; glance(r.answer, 6 + r.answer.split('\n').length); }
+      if (h < hints.length) note('hint', hint()); else { me.peeked = r.kind === 'memory' || me.peeked; note(); glance(r.answer, 6 + r.answer.split('\n').length); }
     };
-    $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Bring it back'; } };
+    $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Undo'; } };
 
-    const reveal = (el, block = 'nearest') => el.scrollIntoView({ block, behavior: calm.matches ? 'auto' : 'smooth' });
-    const result = (kind, html) => { $('#res').innerHTML = `<div class="res ${kind}">${html}</div>`; reveal($('#res').firstChild); };
-    const failed = (title, text, lineN, kind = 'err') => { ed.mark(kind === 'err' ? lineN : 0); result(kind, `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
-    // On a phone the answer is far below the robot, so he finishes his dance first. False: the child is already somewhere else
-    const dance = async move => { const b = $('#run'); if (innerWidth >= 900) return true; b.disabled = true; await move; b.disabled = false; return $('#run') === b; };
+    const failed = (title, text, lineN) => { ed.mark(lineN); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
+    // First the robot finishes his dance, then the page speaks. False: the child is already somewhere else
+    const dance = async move => { const b = $('#run'); b.disabled = true; await move; b.disabled = false; return $('#run') === b; };
     $('#run').onclick = async () => {
-      if (run) { stopRun(); idle(); result('', '<p>You stopped the program.</p>'); return; }
-      const src = ed.value, btn = $('#run'); ed.mark(0); $('#res').textContent = ''; $('#log').textContent = '';
-      let note = null;
-      try { note = Pascal.compile(src).note; } catch (x) { failed(`Bug in line ${x.line}`, x.message, x.line); stage?.no(); return; }
+      if (run) { stopRun(); idle(); note('', '<p>You stopped the program.</p>'); return; }
+      const src = ed.value, btn = $('#run'); ed.mark(0); $('#res').innerHTML = ''; $('#log').textContent = ''; app.classList.add('running');
+      if (fingers) { document.activeElement?.blur(); fingers = false; } fit();
+      let extra = null;
+      try { extra = Pascal.compile(src).note; } catch (x) { failed(`Bug in line ${x.line}`, x.message, x.line); stage?.no(); return; }
       if (document.activeElement?.id === 'code') document.activeElement.blur();
       if (!me.fresh && r.vary) { const o = r.vary.filter(v => v !== me.v); me.v = o[Math.floor(Math.random() * o.length)]; }
       const my = run = { over: false }; btn.textContent = 'Stop'; btn.classList.add('stop'); ed.lock(true); me.fresh = false;
       if (!await show() || my.over) return;
-      reveal($('#stage')); await stage.wait(350);
+      await stage.wait(350);
       const res = await perform(src, stage.levels[0], my, { answer: askChild(my), line: n => ed.at(n) });
       if (my.over || run !== my) return;
       run = null; idle();
       if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
-      const w = res.world, c = checkContext(Pascal, simulate, r, src, w, me.v), more = note ? `<small>Line ${note.line}: ${tell(note.msg)}</small>` : '';
+      const w = res.world, c = checkContext(Pascal, simulate, r, src, w, me.v), more = extra ? `<small>Line ${extra.line}: ${tell(extra.msg)}</small>` : '';
       const v = p ? p.check(c) : null; if (p) $('#goals').innerHTML = goals(v.goals);
       if (w.stop) { const T = { eraser: ['Bump!', 'There is an eraser on the road.'], edge: ['Stop!', 'The road ends here.'], gate: ['The gate is closed.', 'First the robot asks your name and your age and says both.'], ink: ['Splash!', 'The robot fell into the ink.'] }[w.stop]; failed(T[0], `${T[1]} Look at line ${res.line}.`, res.line); return; }
       const t = p ? v.tip || (w.atGoal ? null : `Not at the end of the road yet.`) : judge(r, c);
-      if (t || (p && !v.goals.every(Boolean))) { if (!await dance(stage.no())) return; if (++me.fails === 3 && $('#hint').hidden) $('#tip').click(); result('', `<p>${tell(t || 'Almost there. Look at the list above.')}</p>${more}`); return; }
+      if (t || (p && !v.goals.every(Boolean))) { if (!await dance(stage.no())) return; const help = ++me.fails === 3 && !h ? hint() : ''; note('', `<p>${tell(t || 'Almost there. Look at the list.')}</p>${help}${more}`); return; }
       if (p) won(v, src, w); else passed(more);
     };
     const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; };
@@ -2481,49 +2613,49 @@ class StageFlat extends StageBase {
         save();
       }
       if (!await dance(party)) return;
-      if (repeat) { result('win', '<b>Right!</b><p>You looked at the sample. Now type it one more time without looking.</p><button class="btn" id="more">Type it again</button>'); $('#more').onclick = () => { ed.set(''); $('#res').textContent = ''; $('#hint').hidden = true; ed.focus(); reveal($('#ed'), 'center'); }; return; }
-      const next = STEPS[STEPS.indexOf(s) + 1];
-      if (!last) { result('win', `<b>${['Your fingers did it!', 'You changed it by yourself!'][i]}</b><p>${['Now the same program with a new task.', 'Now without the sample. You can do it!'][i]}</p>${more}<button class="btn" id="more">${NAMES[l.rounds[i + 1].kind]}</button>`); $('#more').onclick = () => { round(s, l.rounds[i + 1], i + 1); reveal($('#work'), 'start'); }; return; }
-      result('win', `<b>From memory! Great.</b><p>${was ? 'You still remember it.' : l.cards.length ? 'These commands will come back in the warm-up tomorrow.' : 'Bugs do not scare you any more.'}</p>${more}${next ? `<a class="btn" href="${next.href}">${next.p ? 'To the project' : 'Next lesson'}</a>` : ''}`);
+      if (repeat) { note('win', '<b>Right!</b><p>You looked at the sample. Now type it one more time without looking.</p><button class="btn" id="more">Type it again</button>'); $('#more').onclick = () => { ed.set(''); note(); ed.focus(); }; return; }
+      steps(s, i); const next = STEPS[STEPS.indexOf(s) + 1];
+      if (!last) { note('win', `<b>${['Your fingers did it!', 'You changed it by yourself!'][i]}</b><p>${['Now the same program with a new task.', 'Now without the sample. You can do it!'][i]}</p>${more}<button class="btn" id="more">${NAMES[l.rounds[i + 1].kind]}</button>`); $('#more').onclick = () => { round(s, l.rounds[i + 1], i + 1); if (!TOUCH.matches) ed.focus(); }; return; }
+      note('win', `<b>From memory! Great.</b><p>${was ? 'You still remember it.' : l.cards.length ? 'These commands will come back in the warm-up tomorrow.' : 'Bugs do not scare you any more.'}</p>${more}${next ? `<a class="btn" href="${next.href}">${next.p ? 'To the project' : 'Next lesson'}</a>` : ''}`);
     }
     async function won(v, src, w) {
       const first = !done(s.id);
       state.done = { ...state.done, [s.id]: state.done[s.id] || Date.now() }; state.runs = { ...state.runs, [ch.n]: { code: src, inputs: w.heard, v: me.v ?? null, t: Date.now() } }; state.robot = { ...state.robot, ...v.robot, t: Date.now() }; save();
-      if (!first) { if (await dance(stage.cheer())) result('win', '<b>It works!</b><p>The robot will use this program in the Big Run.</p><a class="btn" href="#big-run">Big Run</a>'); return; }
-      result('win', '<b>Project done!</b><p>Look at the robot!</p>'); reveal($('#stage'), 'center'); const my = run = { over: false }; $('#run').disabled = true;
+      if (!first) { if (await dance(stage.cheer())) note('win', '<b>It works!</b><p>The robot will use this program in the Big Run.</p><a class="btn" href="#big-run">Big Run</a>'); return; }
+      const my = run = { over: false }; $('#run').disabled = true; app.classList.add('party'); fit();
       await stage.reveal(ch.part); if (my.over) return; run = null; if (!$('#run')) return; $('#run').disabled = false;
       stage.say(`My ${ch.partName.toLowerCase()} ${/s$/.test(ch.partName) ? 'are' : 'is'} real!`, 60000);
-      result('win', `<b>New part: ${esc(ch.partName.toLowerCase())}</b><p>${esc(ch.gift)}</p><p>Your program is now part of the Big Run.</p><div class="two"><a class="btn" href="#big-run">Big Run</a><a class="btn" href="#robot">Back to the road</a></div>`);
+      note('win', `<b>New part: ${esc(ch.partName.toLowerCase())}</b><p>${esc(ch.gift)} Your program is now part of the Big Run.</p><div class="two"><a class="btn" href="#big-run">Big Run</a><a class="btn" href="#robot">Back to the road</a></div>`);
     }
   }
 
   // ---------- warm-up: type from memory ----------
   function drill(ids, title, finished) {
-    const host = $('#panel'), queue = ids.map(id => ({ id, copy: false })); let ok = 0;
-    const show = () => {
+    const queue = ids.map(id => ({ id, copy: false })); let ok = 0; Object.assign(need, { sample: 0, code: 0, wide: 0 });
+    const show = first => {
       const q = queue[0], [what, code] = CARDS[q.id];
-      host.innerHTML = `<div class="task"><p><b>${esc(title)}</b></p><p class="what">${esc(what)}</p></div>${q.copy ? `<div class="sample"><span>It is written like this</span><pre>${paint(code)}</pre></div>` : ''}
-        <form class="card" id="card"><input id="line" aria-label="Type the command" ${FIELD} placeholder="Type it here"><button class="btn">Check</button></form><p class="left">${queue.length > 1 ? `${queue.length} to go` : 'The last one'}</p><div id="res" aria-live="polite"></div>`;
-      const i = $('#line'); byHand(i); i.focus({ preventScroll: true });
+      $('#work').innerHTML = `<div class="quiz"><div class="task"><p><b>${esc(title)}</b></p><p class="what">${esc(what)}</p></div>${q.copy ? `<div class="sample copy"><span>It is written like this</span><pre>${paint(code)}</pre></div>` : ''}
+        <form class="card" id="card"><input id="line" aria-label="Type the command" ${FIELD} placeholder="Type it here"><button class="btn">Check</button></form><p class="left">${queue.length > 1 ? `${queue.length} to go` : 'The last one'}</p></div>`;
+      const i = $('#line'); byHand(i); if (!first || !TOUCH.matches) i.focus({ preventScroll: true }); fit(); // a phone opens its keyboard only after a tap
       $('#card').onsubmit = e => {
         e.preventDefault(); const right = tidy(i.value) === tidy(code), c = state.cards[q.id]; if (!i.value.trim()) return;
         if (right) {
           if (!q.copy) { ok++; if (c.d <= day()) setCard(q.id, c.l + 1); }
-          save(); queue.shift(); if (!queue.length) { finished(ok, ids.length); return; }
-          Sound.play('yes'); stage?.settle(); stage?.hop(true); stage?.say(['Yes!', 'Right!', 'Good!', 'You remember!'][ok % 4], 900, true).then(mine => mine && stage.hush()); show(); return;
+          save(); queue.shift(); note(); if (!queue.length) { finished(ok, ids.length); return; }
+          Sound.play('yes'); fit(); stage?.settle(); stage?.hop(true); stage?.say(['Yes!', 'Right!', 'Good!', 'You remember!'][ok % 4], 900, true).then(mine => mine && stage.hush()); show(); return;
         }
         stage?.settle(); stage?.no();
-        if (!q.copy) { setCard(q.id, 1); save(); q.copy = true; const only = tidy(i.value + ';') === tidy(code); show(); $('#res').innerHTML = `<div class="res"><p>${only ? 'So close! Only the semicolon is missing. Type it once more.' : 'Not yet. Look at it and type it once more.'}</p></div>`; return; }
-        $('#res').innerHTML = `<div class="res"><p>Compare every sign: ${sampleHTML(code, [i.value]).replace(/^/, '<code>')}</code></p></div>`;
+        if (!q.copy) { setCard(q.id, 1); save(); q.copy = true; const only = tidy(i.value + ';') === tidy(code); show(); note('', `<p>${only ? 'So close! Only the semicolon is missing. Type it once more.' : 'Not yet. Look at it and type it once more.'}</p>`); return; }
+        note('', `<p>Compare every sign: <code>${sampleHTML(code, [i.value])}</code></p>`);
       };
     };
-    show();
+    show(true);
   }
   function warmUp() {
     leave('warm'); const ids = due().slice(0, 8);
-    app.innerHTML = `<nav class="bar"><a class="back" href="#robot">${BACK}Road</a></nav><article class="lesson"><div class="read"><h1 tabindex="-1">Warm-up</h1><p>Commands you learned before. Type them from memory.</p></div>${stageHTML()}<div class="work" id="work"><div id="panel"></div></div></article>`;
-    scrollTo(0, 0); onStage([{ map: ['..S..'] }], { mode: 'robot' });
-    const end = (ok, all) => { const now = current(); $('#panel').innerHTML = `<div class="res win"><b>${all ? 'Warm-up done!' : 'Nothing to repeat today'}</b><p>${all ? (ok === all ? 'You remembered everything.' : `You remembered ${ok} of ${all}. The others come back tomorrow.`) : 'Come back tomorrow, or learn something new.'}</p><div class="two">${now ? `<a class="btn" href="${now.href}">${now.p ? 'To the project' : 'To the lesson'}</a>` : ''}<a class="btn" href="#robot">Back to the road</a></div></div>`; if (all) stage?.cheer(); };
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1">Warm-up</h1></header><article class="lesson"><section class="work" id="work"></section>${stageHTML()}</article>`;
+    onStage([{ map: ['..S..'] }], { mode: 'robot' });
+    const end = (ok, all) => { const now = current(); fingers = false; $('#work').innerHTML = `<div class="quiz"><div class="task"><p class="what">${all ? 'Warm-up done!' : 'Nothing to repeat today'}</p><p>${all ? (ok === all ? 'You remembered everything.' : `You remembered ${ok} of ${all}. The others come back tomorrow.`) : 'Come back tomorrow, or learn something new.'}</p></div><div class="two">${now ? `<a class="btn" href="${now.href}">${now.p ? 'To the project' : 'To the lesson'}</a>` : ''}<a class="btn line" href="#robot">Back to the road</a></div></div>`; fit(); if (all) stage?.cheer(); };
     if (ids.length) drill(ids, 'What do your fingers remember?', end); else end(0, 0);
   }
 
@@ -2532,8 +2664,7 @@ class StageFlat extends StageBase {
     const chs = open.filter(ch => done(ch.project.id) && state.runs[ch.n]);
     if (!chs.length) { location.hash = 'robot'; return; }
     leave('big');
-    app.innerHTML = `<nav class="bar"><a class="back" href="#robot">${BACK}Road</a><span id="where"></span></nav><article class="big"><h1 tabindex="-1">Big Run</h1>${stageHTML()}<aside><p id="who"></p><div class="ed still"><div class="nums" id="bn"></div><div class="pad"><div class="layer"><i class="row now" hidden></i><pre id="bc"></pre></div></div></div></aside><div id="end"></div></article>`;
-    scrollTo(0, 0);
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1">Big Run</h1><p id="where"></p></header><article class="big">${stageHTML()}<aside><p id="who"></p><div class="ed still"><div class="scroll"><div class="sheet"><div class="nums" id="bn"></div><div class="pad"><div class="layer"><i class="row now" hidden></i><pre id="bc"></pre></div></div></div></div></div></aside></article>`; fit();
     const levels = chs.map(ch => ({ ...levelOf(ch.project, state.runs[ch.n].v ?? undefined), name: [`Stop ${ch.n}`, ch.stop], next: ch !== chs[chs.length - 1] })), my = run = { over: false };
     if (!await onStage(levels, { mode: 'follow', at: 0 }) || my.over) return;
     let lines = 0;
@@ -2543,7 +2674,7 @@ class StageFlat extends StageBase {
       $('#bc').innerHTML = paint(r.code); $('#bn').innerHTML = r.code.split('\n').map((_, k) => `<div>${k + 1}</div>`).join(''); lines += r.code.split('\n').filter(x => x.trim()).length;
       stage.enter(i); stage.frameOn('follow', i); await stage.wait(900); if (my.over) return;
       let k = 0;
-      await perform(r.code, l, my, { line: n => { now.hidden = !n; now.style.top = `calc(var(--cell)*${n - 1} + 10px)`; }, answer: async () => { const v = r.inputs[k++] ?? '1'; await stage.wait(700); if (!my.over) logLine(`You: ${v}`, 'you'); await stage.wait(500); return v; } });
+      await perform(r.code, l, my, { line: n => { now.hidden = !n; now.style.top = `calc(var(--row)*${n - 1} + 8px)`; inView(now); }, answer: async () => { const v = r.inputs[k++] ?? '1'; await stage.wait(700); if (!my.over) logLine(`You: ${v}`, 'you'); await stage.wait(500); return v; } });
       if (my.over) return;
       now.hidden = true; await stage.wait(700); stage.hush();
       if (i < chs.length - 1) { stage.noMarks = true; stage.put(l.end.x, l.end.z, 0); await stage.go({ path: [{ x: l.end.x + 1, z: l.end.z }, { x: l.end.x + 2, z: l.end.z }] }); if (my.over) return; }
@@ -2551,8 +2682,8 @@ class StageFlat extends StageBase {
     run = null; await stage.cheer(); if (view !== 'big') return;
     if (parts().length === 10) await stage.flyAway();
     const next = current();
-    $('#end').innerHTML = `<div class="res win"><b>That was your code!</b><p>${Pascal.count(chs.length, 'project', 'projects')}, ${Pascal.count(lines, 'line', 'lines')}, one road. You typed every letter.</p><div class="two"><button class="btn" id="again">Again</button>${next ? `<a class="btn" href="${next.href}">Next: ${esc(next.p ? 'project ' + next.p.title : next.name)}</a>` : ''}</div></div>`;
-    $('#again').onclick = bigRun; $('#end').firstChild.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    note('win', `<b>That was your code!</b><p>${Pascal.count(chs.length, 'project', 'projects')}, ${Pascal.count(lines, 'line', 'lines')}, one road. You typed every letter.</p><div class="two"><button class="btn" id="again">Again</button>${next ? `<a class="btn" href="${next.href}">Next: ${esc(next.p ? 'project ' + next.p.title : next.name)}</a>` : ''}</div>`);
+    $('#again').onclick = bigRun;
   }
 
   // ---------- where to go ----------
@@ -2562,7 +2693,7 @@ class StageFlat extends StageBase {
     if (h === '#warm-up') { warmUp(); return; }
     if (h === '#big-run') { bigRun(); return; }
     if (s) try { history.replaceState(null, '', '#robot'); } catch { /* the lesson is still closed: stay on the road */ }
-    home(); scrollTo(0, 0);
+    home();
   }
   const boot = d => { if (d?.state) state = merge(state, clean(d.state)); addEventListener('hashchange', route); route(); connect(); };
   const hot = window.claude?.hot;

@@ -28,9 +28,10 @@ class StageFlat extends StageBase {
   frameOn(what, at = 0, now) {
     this.framing = [what, at]; const S = 60, l = this.levels[at], b = this.bot;
     this.want = what === 'level' ? { x: l.offset.x * S - 40, y: l.offset.z * S - 80 - (l.river ? 20 : 0), w: l.w * S + 80, h: l.map.length * S + 110 + (l.river ? 50 : 0) } : what === 'robot' || what === 'home' ? { x: b.x * S - 60, y: b.z * S - 80, w: 180, h: 150 } : { x: b.x * S - 150, y: b.z * S - 130, w: 360, h: 260 };
+    this.want.h /= Math.max(0.35, 1 - this.pad / (this.el.clientHeight || 1));
     if (now) this.view = { ...this.want };
   }
-  headOnScreen() { const S = 60, r = this.board.getBoundingClientRect(), v = this.view, k = Math.min(r.width / v.w, r.height / v.h); return { x: r.width / 2 + ((this.bot.x + 0.5) * S - v.x - v.w / 2) * k, y: r.height / 2 + ((this.bot.z + 0.5) * S - 78 - v.y - v.h / 2) * k }; }
+  headOnScreen() { const S = 60, r = this.board.getBoundingClientRect(), v = this.view, k = Math.min(r.width / v.w, r.height / v.h); return { x: r.width / 2 + ((this.bot.x + 0.5) * S - v.x - v.w / 2) * k, y: r.height / 2 + ((this.bot.z + 0.5) * S - 78 - v.y - v.h / 2) * k, tall: 78 * k }; }
   clearMarks() { this.marks = []; this.opened.clear(); this.draw(); }
   async openGate(x, z) { this.sound('gate'); this.opened.add(x + ',' + z); this.draw(); await this.wait(450); }
   async turn(res) { const b = this.bot, a = b.dir, era = this.era; this.sound('turn', res.turn); await this.tween(430, (e, k) => { b.turning = (a + res.turn * (e - Math.sin(k * Math.PI * 2) * 0.045)) * 90; b.a = Math.sin(k * Math.PI) * 7 * res.turn; }); if (era !== this.era) return; b.turning = null; b.a = 0; b.dir = res.dir; }

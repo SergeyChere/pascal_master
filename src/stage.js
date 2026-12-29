@@ -6,12 +6,14 @@ class StageBase {
   constructor() {
     this.el = document.createElement('div'); this.el.className = 'stage-in';
     this.bubble = document.createElement('div'); this.bubble.className = 'say'; this.bubble.hidden = true; this.bubble.setAttribute('aria-live', 'polite');
-    this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.phrase = 0; this.chat = 0; this.rest = 0;
+    this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.phrase = 0; this.chat = 0; this.rest = 0; this.pad = 0;
     this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (window.IntersectionObserver) new IntersectionObserver(e => { this.away = !e[e.length - 1].isIntersecting; }).observe(this.el); // out of sight: no need to draw
     const loop = t => { requestAnimationFrame(loop); const dt = Math.min(0.05, (t - this.last) / 1000 || 0.016); this.last = t; if (this.el.isConnected) { this.stepMoves(dt); this.frame(dt, t / 1000); this.placeBubble(); } };
     requestAnimationFrame(loop);
   }
+  // A message covers the lower part of the stage: the road moves up into the free part
+  room(px) { px = Math.min(px, this.el.clientHeight * 0.6); if (Math.abs(px - this.pad) < 1) return; this.pad = px; if (this.framing) this.frameOn(...this.framing); }
   attach(host) { host.prepend(this.el); this.el.append(this.bubble); this.resize?.(); }
   tween(ms, fn, ease = k => k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)) {
     return new Promise(done => this.moves.push({ t: 0, ms: Math.max(1, ms), fn, ease, done }));
@@ -71,11 +73,18 @@ class StageBase {
       prev = l;
     }
   }
+  // Above the robot; if there is no room above, beside him. Never over the buttons in the corner
   placeBubble() {
     if (this.bubble.hidden) return;
-    const p = this.headOnScreen(), W = this.el.clientWidth, w = this.bubble.offsetWidth, h = this.bubble.offsetHeight;
-    const x = Math.max(8, Math.min(W - w - 8, p.x - w / 2)), y = Math.max(8, p.y - h - 14);
+    const b = this.bubble, p = this.headOnScreen(), W = this.el.clientWidth, side = p.tall * 0.36 + 16, knobs = (this.el.parentNode.querySelector('.knobs')?.offsetWidth || 0) + 16, wide = px => { const v = px ? `${Math.floor(px)}px` : ''; if (b.style.maxWidth !== v) b.style.maxWidth = v; };
+    let x, y = p.y - b.offsetHeight - 14, way = '';
+    if (y < 4) {
+      const low = p.y + p.tall * 0.24 > 130, right = W - p.x - side - (low ? 8 : knobs), left = p.x - side - 8;
+      if (right >= 110 || left >= 110) { way = right >= 110 ? 'beside' : 'before'; wide(way === 'beside' ? right : left); x = way === 'beside' ? p.x + side : p.x - side - b.offsetWidth; y = Math.max(8, p.y + p.tall * 0.24 - b.offsetHeight / 2); }
+    }
+    if (!way) { wide(0); y = Math.max(8, p.y - b.offsetHeight - 14); x = Math.max(8, Math.min(W - b.offsetWidth - (y < 60 && b.offsetWidth < W - knobs - 8 ? knobs : 8), p.x - b.offsetWidth / 2)); }
+    this.bubble.classList.toggle('beside', way === 'beside'); this.bubble.classList.toggle('before', way === 'before');
     this.bubble.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    this.bubble.style.setProperty('--tail', Math.max(18, Math.min(w - 18, p.x - x)).toFixed(1) + 'px');
+    this.bubble.style.setProperty('--tail', Math.max(18, Math.min(b.offsetWidth - 18, p.x - x)).toFixed(1) + 'px');
   }
 }

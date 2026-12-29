@@ -19,20 +19,21 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_selector('.stage.on', timeout=20000); pg.click('.go .btn')
     for s in C['steps']:
         if 'project' in s:
-            pg.wait_for_function("t => document.querySelector('.lesson h1')?.textContent.includes(t) && document.querySelector('#code')", arg=s['t']); pg.fill('#code', s['project']); 
+            pg.wait_for_function("t => document.querySelector('.bar h1')?.textContent.includes(t) && document.querySelector('#page')", arg=s['t']); shot(pg, f"story{s['n']}"); pg.click('#page .btn'); pg.fill('#code', s['project']); 
             pg.click('#run')
             if s['inp']: answer(pg, s['inp'])
             pg.wait_for_function("document.querySelector('#res')?.textContent.includes('New part')", timeout=40000); pg.wait_for_timeout(300); shot(pg, f"part{s['n']}"); print(s['id'], pg.inner_text('.res b'), '|', pg.inner_text('.say'))
             pg.click('.res .btn >> text=Back to the road'); pg.wait_for_selector('.home'); pg.wait_for_timeout(700); shot(pg, f"home{s['n']}")
-            if pg.query_selector('.go > .btn'): pg.click('.go > .btn')
+            if pg.query_selector('.go > .btn:not(.line)'): pg.click('.go > .btn:not(.line)')
             continue
-        pg.wait_for_function("t => document.querySelector('.lesson h1')?.textContent === t && (document.querySelector('#code') || document.querySelector('#line'))", arg=s['t'])
+        pg.wait_for_function("t => document.querySelector('.bar h1')?.textContent === t && (document.querySelector('#code') || document.querySelector('#line'))", arg=s['t'])
         if pg.query_selector('#line'):
             n = 0
             if s['id'] == '1-3': shot(pg, 'warm')
             while pg.query_selector('#line'):
                 what = pg.inner_text('.what'); code = next(v[1] for v in C['cards'].values() if v[0] == what); pg.fill('#line', code); pg.press('#line', 'Enter'); n += 1; pg.wait_for_timeout(40)
             print(s['id'], 'warm-up cards:', n)
+        pg.wait_for_selector('#page'); pg.click('#page .btn'); assert [e.inner_text() for e in pg.query_selector_all('.tabs .lock')] == ['Change it', 'From memory'], 'the next steps must be locked'
         for k, r in enumerate(s['rounds']):
             pg.wait_for_selector('#code'); assert pg.input_value('#code') == '', (s['id'], k, 'editor is not empty')
             pg.fill('#code', r['answer']); 
@@ -43,9 +44,10 @@ with sync_playwright() as p:
             assert pg.query_selector('.res.win'), (s['id'], k, pg.inner_text('.res'))
             if s['id'] == '1-3' and k == 1: pg.wait_for_timeout(300); shot(pg, 'win')
             pg.click('.res .btn')
+        assert pg.evaluate('document.scrollingElement.scrollHeight <= innerHeight'), 'the page scrolls'
     print('home:', pg.inner_text('.go')[:300].replace('\n', ' / '))
-    pg.click('text=Big Run'); pg.wait_for_selector('.big'); 
+    pg.click('.go >> text=Big Run'); pg.wait_for_selector('.big'); 
     for k in range(4): pg.wait_for_timeout(1300); shot(pg, f'run{k}')
-    pg.wait_for_function("document.querySelector('#end')?.textContent.includes('That was your code')", timeout=90000); print('Big Run:', pg.inner_text('#end').replace('\n', ' / ')); shot(pg, 'runend')
-    pg.reload(); pg.wait_for_timeout(500); pg.goto(URL + '#robot'); pg.wait_for_selector('.home'); print('after reload:', pg.inner_text('.go dl').replace('\n', ' '))
+    pg.wait_for_function("document.querySelector('.res')?.textContent.includes('That was your code')", timeout=90000); print('Big Run:', pg.inner_text('.res').replace('\n', ' / ')); shot(pg, 'runend')
+    pg.reload(); pg.wait_for_timeout(500); pg.goto(URL + '#robot'); pg.wait_for_selector('.home'); print('after reload:', pg.text_content('.score') or '')
     print('errors:', errs); b.close()

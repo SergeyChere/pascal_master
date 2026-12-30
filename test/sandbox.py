@@ -33,9 +33,9 @@ with sync_playwright() as p:
         return pg.inner_text('.res').split('\n')[0] if pg.query_selector('.res') else ''
     def opened(h): pg.goto('about:blank'); pg.goto(URL + h); pg.wait_for_selector('.stage.on', timeout=20000); settled()
 
-    pg.goto(URL); pg.evaluate("localStorage.clear(); localStorage.setItem('robot-road-speed', '8')"); pg.reload(); pg.wait_for_selector('.stage.on', timeout=20000)
+    remember(pg, {'rules': FREE}); pg.goto(URL); pg.wait_for_selector('.stage.on', timeout=20000) # the clock has a test of its own: clock.py
     # ---- the first visit
-    pg.click('text=Sandbox'); pg.wait_for_selector('#run'); pg.wait_for_selector('.stage.on', timeout=20000); settled()
+    pg.click('.go >> text=Sandbox'); pg.wait_for_selector('#run'); pg.wait_for_selector('.stage.on', timeout=20000); settled()
     eq('open from the start, with a word of welcome', (pg.inner_text('h1'), mode(), pg.inner_text('.res b')), ('Desk 1', 'Program', 'Your own desk')); eq('only looking saves nothing', saved(), None); pg.click('.res .shut')
 
     # ---- building
@@ -96,8 +96,8 @@ with sync_playwright() as p:
     opened('#sandbox'); eq('the last desk opens again', pg.inner_text('h1'), 'Desk 3')
 
     # ---- starting over
-    opened('#robot'); pg.click('#grown'); pg.click('#reset'); pg.click('#reset'); pg.wait_for_timeout(300); eq('start over does not touch the desks', (desks(), sorted(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('robot-road-1')).disk)"))), (4, ['my-tools.pas', 'my-trip.txt']))
-    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('robot-road-1')); s.desks.broken = { m: ['S'], d: 'E', c: '', t: 1 }; localStorage.setItem('robot-road-1', JSON.stringify(s)); localStorage.setItem('robot-road-desk', '\"broken\"'); }"); opened('#sandbox'); eq('a broken desk is thrown away', (desks(), pg.query_selector('#run') is not None), (5, True)); pg.click('#desks'); eq('it is not in the list', len(pg.query_selector_all('.desks:not(.new) li')), 4); pg.click('.over .shut')
+    opened('#robot'); pg.click('#grown'); unlock(pg); pg.click('#reset'); pg.click('#reset'); pg.wait_for_timeout(300); eq('start over does not touch the desks', (desks(), sorted(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('robot-road-1')).disk)"))), (4, ['my-tools.pas', 'my-trip.txt']))
+    pg.evaluate("() => { const s = JSON.parse(localStorage.getItem('robot-road-1')); s.desks.broken = { m: ['S'], d: 'E', c: '', t: 1 }; localStorage.setItem('robot-road-1', JSON.stringify(s)); localStorage.setItem('robot-road-desk', '\"broken\"'); }"); opened('#sandbox'); eq('a broken desk is thrown away', (desks(), pg.query_selector('#run') is not None), (4, True)); pg.click('#desks'); eq('it is not in the list', len(pg.query_selector_all('.desks:not(.new) li')), 4); pg.click('.over .shut')
     pg.click('.back'); pg.wait_for_selector('.home'); eq('back on the road', pg.inner_text('h1'), 'Robot Road')
     eq('nothing went wrong on the page', errs, []); b.close()
 print('problems:', bad); sys.exit(bad > 0)

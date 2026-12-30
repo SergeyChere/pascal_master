@@ -157,6 +157,16 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 .over>.wide{max-width:780px;padding:16px 18px 18px}
 .desks{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px 12px}
 .desks li{display:grid;gap:0;align-content:start}.desks .open{display:grid;gap:4px;justify-items:center;padding:8px 6px 6px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper)}.desks .open svg{width:100%;height:auto}.desks .open b{font:800 16px/20px var(--head);max-width:100%;overflow:hidden;text-overflow:ellipsis}.desks .on .open{background:var(--mark);border-color:var(--ol)}.desks li>div{display:flex;justify-content:space-between;padding:0 4px}.desks .quiet{min-height:38px;font-size:15px}.new .open{border-style:dashed}
+@media (max-width:1400px){.unit{display:none}}
+/* The clock of the sandbox, a question now and then, the settings for parents */
+.clock{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 12px 2px 9px;border:2.5px solid var(--pen);border-radius:12px;background:var(--paper);font:800 17px/1 var(--head);white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock svg,.btn svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.btn svg{margin-right:7px}.clock.soon{border-color:var(--red);color:var(--red)}.clock.last{background:var(--red);border-color:var(--ol);color:var(--on-red)}.clock+#desks{margin-left:0!important}
+.question>div:focus{outline:none}.question>div{max-width:620px;justify-items:stretch;gap:12px;padding:16px 22px 10px}.question h2{font-size:22px;line-height:29px;color:var(--ink)}.question h2 code{font-size:.9em}.question .quiet{justify-self:center;min-height:36px}
+.question .code{margin:0;font:400 16px/23px var(--code);font-variant-ligatures:none}pre.code{overflow-x:auto;padding:9px 14px;border:3px dashed var(--pen);border-radius:14px;background:var(--paper)}pre.code i{display:inline-block;width:26px;color:var(--soft);font-style:normal}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.options.long{grid-template-columns:1fr}.options button{min-height:50px;padding:6px 14px;border:3px solid var(--pen);border-radius:14px;background:var(--paper);font-size:18px;text-align:left}.options.code button{font:700 16px/22px var(--code);font-variant-ligatures:none;color:var(--c-kw)}
+.options button:enabled:hover{background:var(--hover)}.options .bad{border-color:var(--red);color:var(--red)!important}.options .good{background:var(--mark);border-color:var(--ol);color:var(--ink)!important}
+.why{display:grid;gap:6px;justify-items:start}.why .btn{margin-top:4px}.say1:empty{display:none}
+.rules{display:grid;grid-template-columns:auto auto;gap:10px 14px;align-items:center;justify-content:start}.rules select{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:var(--ink);min-height:44px;padding:4px 10px;border:3px solid var(--pen);border-radius:12px;background:var(--paper)}.secret{-webkit-text-security:disc}.over .card input{max-width:240px}.question .card input{max-width:none}
 g.fresh{animation:fresh .3s ease-out}@keyframes fresh{0%{scale:.5}70%{scale:1.12}100%{scale:1}}
 </style>
 
@@ -213,6 +223,9 @@ g.fresh{animation:fresh .3s ease-out}@keyframes fresh{0%{scale:.5}70%{scale:1.12
 </script>
 <script>
 /*{{sandbox.js}}*/
+</script>
+<script>
+/*{{quiz.js}}*/
 </script>
 <script>
 /*{{art.js}}*/

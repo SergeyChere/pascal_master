@@ -33,13 +33,17 @@ The game always fits the window, from a phone to a big monitor: the page itself 
 
 ## The sandbox
 
-No tasks and no checks: the child builds a desk for the robot and writes any program for it. It is open from the first day.
+No tasks: the child builds a desk for the robot and writes any program for it. The sandbox opens with the first lesson, and it has a clock.
 
 - **Build.** Roads, pins, lamps, traffic lights, arrows, things to look at, erasers, bricks and ink are drawn on 9 x 7 squares with the mouse, the finger or the arrow keys. A second tap turns, changes or takes away.
 - **Program.** Every word of the course works, and still nothing can be pasted. The big screen, the logbook and the radio tower come by themselves when the program needs them. A program may run as long as it likes, until Stop.
 - **Words** is a dictionary beside the editor. **Idea** says what to try, and it knows how far the child is in the course.
 - **My desks.** Up to 30 desks, each with its own program. A new one begins with a road, a field, another maze every time, the big screen, or nothing.
 - **Files and toolboxes stay.** One program can read what another one wrote, and a `unit` that was run once can be used by every program. The lessons do not see them.
+- **The clock.** Every new lesson or project brings 15 minutes, only the first four bring less: 3, 6, 9 and 12. When the time is over, the sandbox closes, the desks are safe, and the next lesson opens it again. The time is written down every second, so closing the browser, a second window, tomorrow or another date on the computer do not bring a minute back.
+- **Questions.** Every five minutes or so the robot asks something about the lessons the child has already done: type a command, say what a program does, find the mistake. The game goes on after a right answer. There are 84 kinds of questions, and most of them have other numbers every time.
+
+How many minutes a lesson brings and how often a question comes, parents choose on the home page: **For parents**, behind a code.
 
 Progress is saved in the browser, on that device only.
 
@@ -64,6 +68,7 @@ It is real Pascal, checked against Free Pascal. Only the robot is ours, and thes
 | `index.html` | The finished page. It is built from `src`, do not edit it by hand |
 | `src/course.js` | Chapters, lessons, projects, warm-up cards. **Start here to change or add a lesson** |
 | `src/sandbox.js` | The sandbox: tools, new desks, dictionary, ideas |
+| `src/quiz.js` | The questions in the sandbox, some for every lesson |
 | `src/pascal.js` | Runs Pascal in the browser and explains mistakes |
 | `src/world.js` | The rules of the desk: road, gate, ink, lights, pins, lamps, maze |
 | `src/stage3d.js` | The 3D robot, his world and all his movements |
@@ -71,7 +76,7 @@ It is real Pascal, checked against Free Pascal. Only the robot is ours, and thes
 | `src/stage.js` | What both stages share: animation, driving, the speech bubble |
 | `src/sound.js` | Sounds. They are made by code, there are no sound files |
 | `src/art.js` | The drawings of the robot, his parts and everything on the desk |
-| `src/app.js` | Home, lessons, warm-up, Big Run, the page of the sandbox, saving, fitting into the window |
+| `src/app.js` | Home, lessons, warm-up, Big Run, the page of the sandbox and its clock, settings for parents, saving, fitting into the window |
 | `src/page.html` | Styles and the frame of the page |
 
 After a change in `src`, build the page again. You only need [Node.js](https://nodejs.org):
@@ -87,7 +92,7 @@ npm install
 npm test
 ```
 
-`npm test` runs every sample answer, many typical mistakes, and a program for every idea of the sandbox. If [Free Pascal](https://www.freepascal.org) is installed, the same programs also run there, and the results must match.
+`npm test` runs every sample answer, many typical mistakes, a program for every idea of the sandbox, and all the questions. If [Free Pascal](https://www.freepascal.org) is installed, the same programs also run there, and the results must match.
 
 The browser tests go through the whole course like a child does. They need Python and Playwright:
 
@@ -97,6 +102,7 @@ python test/walk.py          # every lesson, project and the Big Run (add "phone
 python test/hands.py         # typing, locked steps, no pasting, peeking, the warm-up over several days
 python test/places.py        # keys, files that stay until the next lesson, own toolboxes
 python test/sandbox.py       # building, free programs, desks, files (add "phone" or "3d")
+python test/clock.py         # the clock, the questions, the settings, and every trick to get more minutes (add "phone" or "3d")
 python test/sizes.py         # every screen in twelve window sizes: nothing scrolls, nothing sticks out
 python test/sound.py         # sounds
 python test/cloud.py         # two devices with one Claude account

@@ -22,6 +22,19 @@ server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Qui
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{server.server_port}/index.html'
 
+PIN = '4711' # the code of the parents in these tests
+def mixed(t): # like in the page: only this is written down, never the code
+    h = 2166136261
+    for c in 'road' + t: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
+    s = ''
+    while h: s = '0123456789abcdefghijklmnopqrstuvwxyz'[h % 36] + s; h //= 36
+    return s
+RULES = {'per': 15, 'ask': 5, 'code': mixed(PIN), 't': 1} # the settings of the parents
+FREE = {**RULES, 'per': 0, 'ask': 0} # the sandbox without a clock and without questions
+def remember(pg, state, speed=8): # begin with this memory: from another page, so that the game does not write over it
+    pg.goto(URL.replace('index.html', 'README.md')); pg.evaluate("([s, v]) => { localStorage.clear(); localStorage.setItem('robot-road-speed', v); localStorage.setItem('robot-road-1', JSON.stringify(s)); }", [state, str(speed)])
+def unlock(pg): pg.fill('#pin', PIN); pg.click('#gate button'); pg.wait_for_selector('#mins')
+
 def listen(pg): # collects everything that goes wrong on the page
     errs = []
     pg.on('console', lambda m: errs.append(m.text[:300]) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)

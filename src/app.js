@@ -1,4 +1,4 @@
-// ===== The page: home, lessons, projects, warm-up, Big Run, sandbox =====
+// ===== The page: home, lessons, projects, warm-up, Big Run, sandbox with its clock and questions =====
 {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,27 +31,34 @@
   // ---------- progress ----------
   // Saved in this browser at once; if the page is open in a Claude account, also there, so all devices share one robot.
   const KEY = 'robot-road-1', ALL = 'robot-road-all';
-  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot }, desks: Object.fromEntries(Object.entries(s?.desks || {}).filter(([, k]) => k?.gone || goodDesk(k))) });
+  const nat = v => +v > 0 && Number.isFinite(+v) ? +v : 0, PER = [5, 10, 15, 20, 30, 0], ASK = [3, 5, 10, 0]; // minutes for a new lesson, minutes between two questions; 0: without
+  const goodPlay = p => p && typeof p === 'object' ? { got: Object.fromEntries(Object.entries(p.got || {}).map(([k, v]) => [k, nat(v)])), used: nat(p.used), next: Number.isFinite(p.next) ? p.next : 300 } : null;
+  const goodRules = r => ({ per: PER.includes(r?.per) ? r.per : 15, ask: ASK.includes(r?.ask) ? r.ask : 5, code: typeof r?.code === 'string' ? r.code : '', t: nat(r?.t) });
+  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot }, desks: Object.fromEntries(Object.entries(s?.desks || {}).filter(([, k]) => k?.gone || goodDesk(k))), play: goodPlay(s?.play), rules: goodRules(s?.rules) });
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage here: play without saving */ } };
   const canon = v => v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => k + ':' + canon(v[k])).join()}}` : JSON.stringify(v);
   let state = clean(read(KEY)), openAll = read(ALL) === true;
   function merge(a, b) { // epoch grows when somebody starts over
-    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; }, desks = newer(a.desks, b.desks);
-    if (a.epoch !== b.epoch) return clean({ ...(a.epoch > b.epoch ? a : b), desks }); // the desks of the sandbox stay
+    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; }, desks = newer(a.desks, b.desks), rules = b.rules.t > a.rules.t ? b.rules : a.rules;
+    if (a.epoch !== b.epoch) return clean({ ...(a.epoch > b.epoch ? a : b), desks, rules }); // the desks of the sandbox stay
+    const most = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) o[k] = Math.max(o[k] || 0, v); return o; };
+    const play = a.play && b.play ? { got: most(a.play.got, b.play.got), used: Math.max(a.play.used, b.play.used), next: b.play.used > a.play.used ? b.play.next : a.play.next } : a.play || b.play;
     const at = { ...a.at }; for (const [k, v] of Object.entries(b.at)) at[k] = Math.max(at[k] ?? 0, v);
-    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot, desks });
+    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot, desks, play, rules });
   }
   let cloud = null, timer = 0;
-  function save() { write(KEY, state); clearTimeout(timer); timer = setTimeout(push, 1500); }
+  function save() { write(KEY, state); if (state.play) keepClock(); clearTimeout(timer); timer = setTimeout(push, 1500); }
+  const news = s => canon({ ...s, play: s.play && [s.play.got, Math.floor(s.play.used / 60)] }); // the clock runs every second, but for the account it is news only once a minute
+  function tellAll() { if (cloud) cloud.last = ''; save(); } // also the last seconds of the clock
   async function push() {
     if (!cloud || cloud.busy || cloud.off) return;
-    const now = canon(state), empty = !state.epoch && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length && !Object.keys(state.desks).length;
+    const now = news(state), empty = !state.epoch && !state.rules.t && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length && !Object.keys(state.desks).length;
     if (empty || now === cloud.last) return;
     cloud.busy = true;
     try { await cloud.ref.set(clean(state)); cloud.last = now; } catch { cloud.off = true; }
     cloud.busy = false;
-    if (!cloud.off && canon(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
+    if (!cloud.off && news(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
   }
   async function connect() {
     try {
@@ -63,19 +70,67 @@
       ref.onSnapshot(snap => {
         if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
         const key = () => canon([state.done, state.robot, state.epoch, state.at, state.cards]), before = key(), remote = snap.exists ? clean(snap.data()) : null;
-        cloud = cloud || { ref, busy: false }; cloud.last = remote ? canon(remote) : '';
-        if (remote) state = merge(state, remote);
+        cloud = cloud || { ref, busy: false }; cloud.last = remote ? news(remote) : '';
+        if (remote) { const old = !remote.play && Object.keys(remote.done).length && state.play && !Object.keys(state.play.got).length; state = merge(state, remote); if (old) { state.play = null; bank(); } }
         write(KEY, state);
-        if (canon(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
+        if (news(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
         if (key() !== before && view === 'home') home(); else if (view === 'sandbox' && !run) sandbox.wake?.();
         saved();
       }, () => { cloud = null; saved(); });
     } catch { cloud = null; }
   }
+  // Two windows with the game: what one of them saves, the other one learns at once. So an old window never writes over new lessons
+  function together(text) {
+    let other = null; try { other = JSON.parse(text); } catch { /* broken: we keep ours */ } if (!other) return;
+    const key = () => canon([state.done, state.robot, state.epoch]), before = key(); state = merge(state, clean(other)); takeClock(); if (key() !== before && view === 'home' && !$('#over')) home(); else if (view === 'sandbox' && !run) sandbox.wake?.();
+  }
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue) together(e.newValue); else if (e.key === CLOCK) takeClock(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (view === 'sandbox') { count(); tellAll(); } return; } ticked = performance.now(); try { const t = localStorage.getItem(KEY); if (t) together(t); } catch { /* no storage here */ } });
+  addEventListener('pagehide', () => { if (view === 'sandbox' && !document.hidden) count(); if (view === 'sandbox') write(KEY, state); });
   const done = id => !!state.done[id];
   const parts = () => CHAPTERS.filter(ch => done(ch.project.id)).map(ch => ch.part);
   const current = () => STEPS.find(s => !done(s.id));
   const unlocked = s => openAll || done(s.id) || STEPS.slice(0, STEPS.indexOf(s)).every(x => done(x.id));
+
+  // ---------- the clock of the sandbox ----------
+  // The child plays in the sandbox as long as he has minutes, and only a new lesson or project brings some. These numbers only grow, and they are written
+  // every second: closing the browser, a second window, tomorrow or another time on the computer do not bring a minute back.
+  // got: seconds for every passed step, used: seconds he has played, next: seconds until the next question. Under 0 the question waits for him.
+  // The small memory CLOCK has [epoch, used, next, all the seconds he got, rules]: it also helps when the big one was written by an old page without a clock
+  const CLOCK = 'robot-road-play', pause = () => (state.rules.ask || 5) * 60 * (0.7 + 0.6 * Math.random());
+  function takeClock() {
+    const c = read(CLOCK), p = state.play; if (!Array.isArray(c)) return; if (nat(c[4]?.t) > state.rules.t) state.rules = goodRules(c[4]); if (c[0] !== state.epoch || (!p && c.length < 4)) return;
+    if (!p || nat(c[1]) > p.used + 0.5) state.play = goodPlay({ got: p ? p.got : { hello: c[3] }, used: c[1], next: Number.isFinite(c[2]) ? c[2] : p?.next });
+  }
+  const keepClock = () => { takeClock(); const { got, used, next } = state.play; write(CLOCK, [state.epoch, +used.toFixed(1), +next.toFixed(1), Object.values(got).reduce((a, b) => a + b, 0), state.rules]); }; // it never goes back
+  function bank() { // the very first time: who has already passed lessons gets one portion, a new robot begins with nothing
+    if (!state.play) { state.play = { got: Object.keys(state.done).length ? { hello: (state.rules.per || 15) * 60 } : {}, used: 0, next: pause() }; save(); } return state.play;
+  }
+  const left = () => { const { got, used } = bank(); return Object.values(got).reduce((a, b) => a + b, 0) - used; };
+  const freely = () => !state.rules.per || !current(); // no clock: switched off, or the whole course is done
+  const portion = n => Math.min(state.rules.per, Math.ceil(state.rules.per * n / 5)); // the first lessons are short: they bring less
+  function earn(id) { // a new step is passed: how many minutes does it bring?
+    const p = bank(); if (!state.rules.per || p.got[id] !== undefined) return 0; const min = portion(Object.keys(state.done).length); state.play = { ...p, got: { ...p.got, [id]: min * 60 } }; return min;
+  }
+  const minutes = s => s > 99 ? `${Math.ceil(s / 60)} min` : `${Math.max(0, Math.ceil(s))} s`, moreMinutes = n => Pascal.count(n, 'more minute', 'more minutes');
+  function showClock() {
+    const c = $('#clock'); if (!c) return; const s = left(); c.hidden = freely(); c.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13L15 15M9.5 2.5H14.5"/></svg>${minutes(s)}`; c.className = `clock ${s <= 30 ? 'last' : s <= 120 ? 'soon' : ''}`;
+  }
+  let hand = performance.now(), typedAt = -1e9, ticked = performance.now(), beats = 0;
+  for (const e of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(e, () => { hand = performance.now(); }, { capture: true, passive: true });
+  app.addEventListener('input', e => { if (e.target.id === 'code') typedAt = performance.now(); });
+  // Adds the time since the last look at the clock. It stands still while nobody plays and while a question is open
+  function count() {
+    const now = performance.now(), sec = Math.max(0, Math.min(5, (now - ticked) / 1000)), p = state.play; ticked = now;
+    if (view !== 'sandbox' || !$('#clock') || $('#question') || (!run && now - hand > 90000)) return false; state.play = { ...p, used: p.used + (freely() ? 0 : sec), next: p.next - sec }; keepClock(); return true;
+  }
+  function tick() {
+    const now = performance.now(), before = left(), free = freely(); if (document.hidden) { ticked = now; return; } if (!count()) return; if (++beats % 60 === 0) save(); showClock(); const s = left();
+    if (!free && before > 120 && s <= 120) toast(`2 more minutes here. Then a new lesson gives you ${portion(Object.keys(state.done).length + 1)} more.`);
+    const quiet = now - typedAt > 2500 && !stage?.hand?.busy?.() && !$('#over'); // not in the middle of a word or a line
+    if (!free && s <= 0) { if (quiet || s < -20) sandbox(); } else if (state.rules.ask && state.play.next <= 0 && (quiet || state.play.next < -45)) quizTime();
+  }
+  setInterval(tick, 1000);
 
   // Files the robot keeps until the next lesson, and the toolboxes of the child (name.pas). What the sandbox writes is kept under my-…, so that no lesson breaks
   const keepFiles = (files, only) => { for (const [k, text] of Object.entries(files)) if (!only || only === k) state.disk = { ...state.disk, [k]: { s: text.split('\n').slice(-40).join('\n').slice(-3000), t: Date.now() } }; };
@@ -136,6 +191,7 @@
     const vv = window.visualViewport, whole = document.documentElement.clientHeight; // a keyboard on the screen makes the visible part smaller
     app.classList.toggle('typing', fingers && (PHONE || (!!vv && vv.height < whole * 0.75)));
     if (vv && vv.scale < 1.05) { app.style.height = `${vv.height}px`; app.style.top = `${vv.offsetTop}px`; }
+    const into = document.activeElement; if (TOUCH.matches && into?.matches?.('.over input')) into.scrollIntoView({ block: 'nearest' }); // the keyboard does not hide what he types
     const side = $('.side'), ch = $('#ch');
     if (side) { // the stops of the road are as big as the list of five lessons leaves them
       const li = ch.querySelectorAll('li'), five = li.length ? (5 - li.length) * li[0].offsetHeight : 0, gap = parseFloat(getComputedStyle(side).rowGap), list = ch.offsetHeight && getComputedStyle(ch).position !== 'absolute' ? ch.scrollHeight + 6 + five + gap : 0;
@@ -184,7 +240,7 @@
     try {
       const it = Pascal.compile(src, { units: level.units }).start({ files: world.files });
       for (let r = it.next(); !r.done; r = it.next(v)) {
-        const e = r.value; v = undefined;
+        const e = r.value; v = undefined; if (me.hold) await me.hold; // a question is open: the program waits
         if (me.over) return res;
         if (e.tick) { if (++ticks > 900 && !free) throw new Pascal.PasError(e.line || res.line, 'The program never ends. The robot is tired!'); if (ticks === 1500) logLine('He counts and counts. Too long? Press Stop.'); if (ticks % 30 === 0) await new Promise(q => setTimeout(q)); continue; }
         if (++n > 400 && !free) throw new Pascal.PasError(e.line, 'The robot does this again and again and never stops.');
@@ -211,7 +267,7 @@
     const box = $('#keys'), list = Pascal.letters(src), letters = list.length ? list : ['w', 'a', 's', 'd'], last = (src.match(/until\s+\w+\s*=\s*'(.)'/i) || [])[1], queue = []; let wait = null;
     const button = k => [...box.querySelectorAll('button')].find(b => b.dataset.k === k), flash = k => { const b = button(k); Sound.play('key'); if (!b) return; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); };
     const give = k => { flash(k); if (wait) { const w = wait; wait = null; w(k); } else if (queue.length < 3) queue.push(k); };
-    const typed = e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
+    const typed = e => { if (box.hidden || $('#question') || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
     const label = t => { const l = box.querySelector('span'); if (l.textContent !== t) l.textContent = t; }, show = () => { box.innerHTML = `<span></span><div>${letters.map(k => `<button data-k="${esc(k)}" class="${k === last ? 'last' : ''}" ${mute ? 'tabindex="-1"' : ''}>${esc(k)}</button>`).join('')}</div>`; box.hidden = false; $('#stage').classList.add('asking'); room(); if (mute) { label('These were your keys'); return; } document.activeElement?.blur?.(); box.onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); give(b.dataset.k); } }; addEventListener('keydown', typed); };
     const end = () => { removeEventListener('keydown', typed); box.hidden = true; box.innerHTML = ''; $('#stage')?.classList.remove('asking'); room(); };
     return { flash, end, open: () => { if (box.hidden) show(); }, async pressed() { if (box.hidden) { show(); label(TOUCH.matches ? 'Tap a key' : 'Press a key'); } if (!queue.length) await stage.wait(1); return queue.length > 0; }, next(world) { this.open(); const there = world.atGoal && !world.pins.size && world.goal && last; label(there && !free ? `He is at the flag! Finish with ${last}` : `${free ? '' : 'Steer him: '}${TOUCH.matches ? 'tap' : 'press'} a key`.replace(/^./, c => c.toUpperCase())); if (queue.length) return Promise.resolve(queue.shift()); stage.listening = true; return new Promise(done => { wait = k => { stage.listening = false; done(k); }; me.stopAsk = () => { wait = null; stage.listening = false; done('q'); }; }); } };
@@ -230,7 +286,7 @@
   const failed = (title, text, line) => { ed.mark(line); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
   const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; $('#keys').hidden = true; };
   const STOPS = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], ink: ['Splash!', 'The robot fell into the ink.'] };
-  function stopRun() { if (!run) return; run.over = true; run.stopAsk?.(); run = null; stage?.settle(); stage?.hush(); }
+  function stopRun() { if (!run) return; run.over = true; run.stopAsk?.(); run.go?.(); run = null; stage?.settle(); stage?.hush(); }
 
   // ---------- colors in the code ----------
   const RX = /(\/\/.*|\{[^}]*\}?|\(\*[\s\S]*?(?:\*\)|$))|('(?:[^'\n]|'')*'?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z_0-9]*)|([\s\S])/g;
@@ -302,7 +358,7 @@
   const sampleHTML = (sample, typed) => sample.split('\n').map((s, i) => { const f = typed ? follow(typed[i] || '', s) : { n: 0 }; return `<span class="got">${esc(s.slice(0, f.n))}</span>${f.bad ? `<span class="look">${esc(s[f.n] || ' ')}</span>${esc(s.slice(f.n + 1))}` : esc(s.slice(f.n))}`; }).join('\n');
 
   // ---------- home ----------
-  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party', 'building'); if (stage) stage.hand = null; onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
+  const leave = v => { if (view === 'sandbox') { count(); tellAll(); } stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party', 'building'); if (stage) stage.hand = null; onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
   const roadLevel = ch => ({ ...levelOf(ch.project, state.runs[ch.n]?.v ?? ch.project.vary?.[2]), name: [`Stop ${ch.n}`, ch.stop], next: ch.n < CHAPTERS.length });
   let talkN = -1;
   function tapped() {
@@ -334,7 +390,7 @@
       <section class="home">${stageHTML()}<div class="side">
         <div class="go ${fresh ? 'fresh' : ''}">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
           ${now ? `<a class="btn" href="${now.href}">${fresh ? 'Start' : 'Next: ' + esc(now.p ? 'project ' + now.p.title : now.name)}</a>` : `<p class="hello">You did it! Ten chapters, ten projects, and the robot is real. He can fly, and you can write Pascal!</p>`}
-          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}<a class="btn line" href="#sandbox">Sandbox</a></div>
+          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}<a class="btn line" href="#sandbox">${freely() ? 'Sandbox' : left() > 0 ? `Sandbox: ${minutes(left())}` : `${LOCK}Sandbox`}</a></div>
         <ol class="map" aria-label="Chapters">${CHAPTERS.map(tile).join('')}</ol><div class="ch" id="ch"></div></div></section>`;
     const all = CHAPTERS.length, i = Math.min(n, all - 1), at = Math.min(i, 2); // the stop where he stands and two stops behind him
     onStage(CHAPTERS.slice(i - at, i + 1).map(roadLevel), { mode: 'home', at }).then(ok => { if (ok && n >= all) { const l = stage.levels[at]; stage.put(l.end.x, l.end.z, 0); stage.frameOn('home', at, true); } });
@@ -342,23 +398,41 @@
     show(now?.ch || CHAPTERS[all - 1]);
     $('.map').onclick = e => { const b = e.target.closest('button'); if (b) { show(CHAPTERS[b.dataset.n - 1]); $('.home').classList.add('picked'); } };
     $('#ch').onclick = e => { if (e.target.closest('.shut')) $('.home').classList.remove('picked'); };
-    $('#grown').onclick = grown; fit();
+    $('#grown').onclick = () => grown(); fit();
   }
   function saved() { const p = $('#saved'); if (p) p.textContent = cloud && !cloud.off ? 'Progress is saved in your Claude account, so the robot is the same on all your devices.' : 'Progress is saved in this browser. On another device the robot starts from the beginning.'; }
-  // A sheet for parents over the game
-  function grown() {
-    const o = document.createElement('div'); o.className = 'over'; o.id = 'over';
+  // A sheet for parents over the game. Everything that changes the game opens with their code
+  const PIN = '12vo9pu', mixed = t => { let h = 2166136261; for (const c of 'road' + t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+  let wrongs = 0, closedTill = 0;
+  function grown(open) {
+    const o = document.createElement('div'), { per, ask } = state.rules, now = current(); o.className = 'over'; o.id = 'over';
+    const choose = (id, all, v, none) => `<select id="${id}">${all.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${x ? `${x} minutes` : none}</option>`).join('')}</select>`;
     o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="For parents">${SHUT}<h2>For parents</h2>
       <p>Every program is typed by hand: pasting is switched off. Each command comes back in the warm-up after 1, 3, 7 and 16 days.</p>
       <p>All ten chapters are real Pascal. After the last one your child can go on in Free Pascal or Lazarus on a computer: everything works there too, only the robot and his commands live here.</p>
-      <p>In the sandbox nobody gives tasks. Your child builds a desk for the robot and writes any program.</p>
+      <p>In the sandbox nobody gives tasks. Your child builds a desk for the robot and writes any program, but only as long as there are minutes. A new lesson or project brings more. Closing the browser changes nothing, and neither does the next day. Now and then a question about old lessons comes, and the game goes on after the answer.</p>
+      <p id="saved"></p><h2>Settings</h2>
+      ${open === true ? `<div class="rules"><label for="mins">A new lesson brings</label>${choose('mins', PER, per, 'no limit')}<label for="every">A question comes every</label>${choose('every', ASK, ask, 'never')}</div>
+      ${per && now ? `<p>The first four lessons are short and bring less. Now there ${left() > 60 ? `are <b>${Math.ceil(left() / 60)}</b> minutes` : left() > 30 ? 'is <b>1</b> minute' : 'are <b>0</b> minutes'} left.</p><div class="two"><button class="btn line" id="give">Give 15 minutes</button><button class="btn line" id="take">Take them all away</button></div>` : ''}
       <p>Lessons open one by one. To look at all of them now, open them here, on this device. Inside a lesson the three steps still open one after another.</p>
       <button class="btn line" id="all">${openAll ? 'Open lessons one by one' : 'Open all lessons'}</button>
-      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins. The desks of the sandbox stay.</p><button class="quiet" id="reset">Start over</button></div>`;
-    app.append(o); saved(); const shut = () => { o.remove(); $('#grown')?.focus(); }; o.querySelector('.shut').focus();
+      <p>If you tried the lessons yourself, start over before your child begins. The desks of the sandbox and the minutes stay.</p><button class="quiet" id="reset">Start over</button>
+      <form class="card" id="newpin"><input id="pin" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="New code" placeholder="New code"><button class="btn line">Change the code</button></form>`
+    : `<p>Minutes in the sandbox, questions, opening all lessons and starting over: all this opens with your code.</p><form class="card" id="gate"><input id="pin" class="secret" inputmode="numeric" maxlength="12" autocomplete="off" aria-label="Your code" placeholder="Your code"><button class="btn line">Open</button></form>`}</div>`;
+    app.append(o); saved(); const shut = () => { o.remove(); if (view === 'home') home(); $('#grown')?.focus(); }, again = () => { const y = o.firstChild.scrollTop; o.remove(); grown(true); $('#over').firstChild.scrollTop = y; }; o.querySelector('.shut').focus({ preventScroll: true });
     o.onclick = e => { if (e.target === o || e.target.closest('.shut')) shut(); }; o.onkeydown = e => { if (e.key === 'Escape') shut(); };
-    $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); home(); grown(); $('#all').focus(); };
-    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1, desks: state.desks, disk: Object.fromEntries(Object.entries(state.disk).filter(([k]) => mine(k))) }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
+    if ($('#gate')) $('#gate').onsubmit = e => {
+      e.preventDefault(); const i = $('#pin'), t = i.value.trim(); i.value = ''; if (!t) return;
+      if (performance.now() < closedTill) { toast('Too many tries. Wait a minute.'); return; }
+      if (mixed(t) === (state.rules.code || PIN)) { wrongs = 0; again(); return; }
+      if (++wrongs % 3 === 0) closedTill = performance.now() + 60000; toast('This is not the code.');
+    };
+    if (open !== true) return; const rule = more => { state.rules = { ...state.rules, ...more, t: Date.now() }; save(); };
+    $('#mins').onchange = e => { rule({ per: +e.target.value }); again(); toast('Saved.'); }; $('#every').onchange = e => { rule({ ask: +e.target.value }); state.play = { ...bank(), next: pause() }; keepClock(); toast('Saved.'); };
+    if ($('#give')) { $('#give').onclick = () => { const p = bank(); state.play = { ...p, got: { ...p.got, ['gift-' + Date.now().toString(36)]: 900 } }; save(); again(); }; $('#take').onclick = () => { state.play = { ...bank(), used: state.play.used + Math.max(0, left()) }; keepClock(); save(); again(); }; }
+    $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); again(); $('#all').focus({ preventScroll: true }); };
+    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1, desks: state.desks, disk: Object.fromEntries(Object.entries(state.disk).filter(([k]) => mine(k))), rules: state.rules, play: { got: { hello: Math.max(0, left()) }, used: 0, next: state.play.next } }); keepClock(); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
+    $('#newpin').onsubmit = e => { e.preventDefault(); const t = $('#pin').value.trim(); if (t.length < 4) { toast('At least four signs, please.'); return; } rule({ code: mixed(t) }); $('#pin').value = ''; toast('The new code is saved. Do not forget it!'); };
   }
 
   // ---------- lesson and project ----------
@@ -457,26 +531,26 @@
     };
 
     async function passed(more) {
-      const party = stage.cheer(), repeat = r.kind === 'memory' && me.peeked && !me.again, last = i === l.rounds.length - 1, was = done(s.id);
+      const party = stage.cheer(), repeat = r.kind === 'memory' && me.peeked && !me.again, last = i === l.rounds.length - 1, was = done(s.id); let min = 0;
       if (repeat) { me.again = true; me.peeked = false; } else {
         state.at = { ...state.at, [s.id]: Math.max(state.at[s.id] || 0, i + 1) };
-        if (last && !was) { state.done = { ...state.done, [s.id]: Date.now() }; for (const c of l.cards) if (!state.cards[c]) setCard(c, 1); }
+        if (last && !was) { bank(); state.done = { ...state.done, [s.id]: Date.now() }; min = earn(s.id); for (const c of l.cards) if (!state.cards[c]) setCard(c, 1); }
         save();
       }
       if (!await dance(party)) return;
       if (repeat) { note('win', '<b>Right!</b><p>You looked at the sample. Now type it one more time without looking.</p><button class="btn" id="more">Type it again</button>'); $('#more').onclick = () => { ed.set(''); note(); ed.focus(); }; return; }
       steps(s, i); const next = STEPS[STEPS.indexOf(s) + 1];
       if (!last) { note('win', `<b>${['Your fingers did it!', 'You changed it by yourself!'][i]}</b><p>${['Now the same program with a new task.', 'Now without the sample. You can do it!'][i]}</p>${more}<button class="btn" id="more">${NAMES[l.rounds[i + 1].kind]}</button>`); $('#more').onclick = () => { round(s, l.rounds[i + 1], i + 1); if (!TOUCH.matches) ed.focus(); }; return; }
-      note('win', `<b>From memory! Great.</b><p>${was ? 'You still remember it.' : l.cards.length ? 'These commands will come back in the warm-up tomorrow.' : 'Bugs do not scare you any more.'}</p>${more}${next ? `<a class="btn" href="${next.href}">${next.p ? 'To the project' : 'Next lesson'}</a>` : ''}`);
+      note('win', `<b>From memory! Great.</b><p>${was ? 'You still remember it.' : l.cards.length ? 'These commands will come back in the warm-up tomorrow.' : 'Bugs do not scare you any more.'}</p>${min ? `<p>And ${moreMinutes(min)} in the sandbox!</p>` : ''}${more}<div class="two">${next ? `<a class="btn" href="${next.href}">${next.p ? 'To the project' : 'Next lesson'}</a>` : ''}${min ? '<a class="btn" href="#sandbox">Sandbox</a>' : ''}</div>`);
     }
     async function won(v, src, w) {
-      const first = !done(s.id);
-      state.done = { ...state.done, [s.id]: state.done[s.id] || Date.now() }; state.runs = { ...state.runs, [ch.n]: { code: src, inputs: w.keys.length ? w.keys.slice(0, 300) : w.heard, v: me.v ?? null, t: Date.now() } }; state.robot = { ...state.robot, ...v.robot, t: Date.now() }; save();
+      const first = !done(s.id); bank();
+      state.done = { ...state.done, [s.id]: state.done[s.id] || Date.now() }; state.runs = { ...state.runs, [ch.n]: { code: src, inputs: w.keys.length ? w.keys.slice(0, 300) : w.heard, v: me.v ?? null, t: Date.now() } }; state.robot = { ...state.robot, ...v.robot, t: Date.now() }; const min = first ? earn(s.id) : 0; save();
       if (!first) { if (await dance(stage.cheer())) note('win', '<b>It works!</b><p>The robot will use this program in the Big Run.</p><a class="btn" href="#big-run">Big Run</a>'); return; }
       const my = run = { over: false }; $('#run').disabled = true; app.classList.add('party'); fit();
       await stage.reveal(ch.part); if (my.over) return; run = null; if (!$('#run')) return; $('#run').disabled = false;
       stage.say(`My ${ch.partName.toLowerCase()} ${/s$/.test(ch.partName) ? 'are' : 'is'} real!`, 60000);
-      note('win', `<b>New part: ${esc(ch.partName.toLowerCase())}</b><p>${esc(ch.gift)} Your program is now part of the Big Run.</p><div class="two"><a class="btn" href="#big-run">Big Run</a><a class="btn" href="#robot">Back to the road</a></div>`);
+      note('win', `<b>New part: ${esc(ch.partName.toLowerCase())}</b><p>${esc(ch.gift)} Your program is now part of the Big Run.${min ? ` And you get ${moreMinutes(min)} in the sandbox!` : ''}</p><div class="two"><a class="btn" href="#big-run">Big Run</a><a class="btn" href="#robot">Back to the road</a></div>`);
     }
   }
 
@@ -543,17 +617,25 @@
   const toolSVG = t => `<svg viewBox="${t.id === 'light' ? '-6 -13 72 76' : '-6 -6 72 72'}" aria-hidden="true">${'SFoL<#.'.includes(t.c) ? tileSVG(0, 0) : ''}${t.id === 'robot' ? headSVG(0, 0) : t.id === 'away' ? '<rect x="5" y="5" width="50" height="50" rx="9" fill="#fff" stroke="var(--pen)" stroke-width="3" stroke-dasharray="7 6"/><path d="M20 20L40 40M40 20L20 40" stroke="var(--red)" stroke-width="6" stroke-linecap="round"/>' : squareSVG(t.c, 0, 0, { small: true, now: 'red', on: true })}</svg>`;
   let tool = TOOLS[1], idea = 0;
   function sandbox() {
-    leave('sandbox'); const ids = deskIds(), last = read(DESK_KEY), old = ids.includes(last) ? last : ids[ids.length - 1];
+    if (!freely() && left() <= 0) { lessonFirst(); return; } leave('sandbox'); const ids = deskIds(), last = read(DESK_KEY), old = ids.includes(last) ? last : ids[ids.length - 1];
     openDesk(old, old ? state.desks[old] : { ...NEW_DESKS[0].make(), c: '', n: 1 }, 'program');
+  }
+  // No minutes left: the desks wait, and the way goes through a lesson
+  function lessonFirst() {
+    leave('sandbox'); const now = current(), min = portion(Object.keys(state.done).length + 1), ids = deskIds().length;
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1">Sandbox</h1></header><article class="lesson"><section class="work" id="work"><div class="quiz">
+      <div class="task"><p class="what">Time for a lesson!</p><p>${ids ? `Your ${Pascal.count(ids, 'desk is', 'desks are').replace(/^1 /, '')} safe. ` : ''}Do the ${Object.keys(state.done).length ? 'next' : 'first'} ${now.p ? 'project' : 'lesson'}, and the sandbox opens for ${min} ${ids ? 'more ' : ''}minutes.</p></div>
+      <div class="two"><a class="btn" href="${now.href}">Next: ${esc(now.p ? 'project ' + now.p.title : now.name)}</a><a class="btn line" href="#robot">Back to the road</a></div></div></section>${stageHTML()}</article>`;
+    $('h1').focus({ preventScroll: true }); sandbox.wake = () => { if (freely() || left() > 0) sandbox(); }; fit(); onStage([{ map: ['..S..'] }], { mode: 'robot' }).then(ok => ok && stage.say('What shall we learn today?', 60000));
   }
   const newId = () => 'd' + Date.now().toString(36), newNumber = () => { const used = deskIds().map(id => state.desks[id].n); let n = 1; while (used.includes(n)) n++; return n; };
   function openDesk(id, k, mode) {
     leave('sandbox'); const hello = !id; id = id || newId(); write(DESK_KEY, id); let back = [], brush = null, first = null, before = null, was = ''; // back: for Undo
-    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1"></h1><ol class="tabs" id="tabs"></ol><button class="quiet" id="desks">My desks</button></header>
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1"></h1><ol class="tabs" id="tabs"></ol><span class="clock" id="clock" role="timer" aria-label="Minutes in the sandbox"></span><button class="quiet" id="desks">My desks</button></header>
       <article class="lesson sandbox"><section class="work" id="work"></section>${stageHTML()}</article>`;
     const keep = more => { k = { ...k, ...more, t: Date.now() }; state.desks = { ...state.desks, [id]: k }; save(); }, title = () => { $('h1').textContent = deskName(k, k.n); }, source = () => { const { boxes } = myDisk(); return [k.c, ...Object.keys(boxes).filter(b => new RegExp(`\\buses\\b[^;]*\\b${b}\\b`, 'i').test(k.c)).map(b => boxes[b])].join('\n'); };
     const show = glide => { const whole = mode === 'build', l = deskLevel(k, { src: source(), files: myDisk().files, whole }); was = JSON.stringify(deskNeeds(k, source())); return onStage([l], { mode: whole ? 'build' : l.map.join('').length === 1 && !l.screen && !l.book && !l.signal ? 'robot' : 'road', glide }); };
-    title(); $('h1').focus({ preventScroll: true }); $('#desks').onclick = () => desksSheet(id, k);
+    title(); showClock(); $('h1').focus({ preventScroll: true }); $('#desks').onclick = () => desksSheet(id, k);
     sandbox.wake = () => { if (state.desks[id] ? state.desks[id].gone : deskIds().length) sandbox(); }; // the desks of another device have come
 
     const go = (to, glide) => {
@@ -620,7 +702,7 @@
           brush = tool.c !== ' ' && same(c) ? c : tool.c; if (c === 'S' || onRoad || tool.c !== ' ' && same(c)) first = { ...q, c }; else put(q);
         },
         move(q) { if (first && (q.x !== first.x || q.z !== first.z)) first = null; if (brush !== null && !first && !(brush === '.' && 'oFL<>#'.includes(k.m[q.z][q.x]))) put(q); }, // a road goes under the pins and the flag
-        up() { if (first && first.c === 'S') toast('The robot stands here. Take the tool Robot and put him on another square.'); else if (first) { brush = afterTap(first.c, tool.c); put(first); } brush = first = null; if (before && (before.m !== k.m || before.d !== k.d)) { back = [...back.slice(-59), before]; undoable(); } before = null; },
+        busy: () => before !== null, up() { if (first && first.c === 'S') toast('The robot stands here. Take the tool Robot and put him on another square.'); else if (first) { brush = afterTap(first.c, tool.c); put(first); } brush = first = null; if (before && (before.m !== k.m || before.d !== k.d)) { back = [...back.slice(-59), before]; undoable(); } before = null; },
       };
       const host = $('#stage'); let at = null; host.onkeydown = e => {
         const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], s = stage.here.start; if (!way && e.key !== 'Enter' && e.key !== ' ' || e.target !== host) return; e.preventDefault();
@@ -628,7 +710,43 @@
       }; host.onblur = () => { at = null; stage?.point(null); };
     }
     go(mode);
-    if (hello) note('', '<b>Your own desk</b><p>Build a road, then write any program. All words work here, and nobody gives you tasks.</p>');
+    const told = freely() ? '' : `You have ${Pascal.count(Math.max(1, Math.ceil(left() / 60)), 'minute', 'minutes')} here, and every new lesson brings more.`, knows = read('robot-road-told'); if (told) write('robot-road-told', true); // about the clock only once
+    if (hello) note('', `<b>Your own desk</b><p>Build a road, then write any program. All words work here, and nobody gives you tasks. ${told}</p>`); else if (told && !knows) note('', `<b>The sandbox has a clock now</b><p>${told} Now and then I ask you something.</p>`);
+  }
+  // ----- a question now and then: the right answer lets the child play on -----
+  const asked = [];
+  function quizTime() {
+    const was = document.activeElement, my = run, o = document.createElement('div'), passed = STEPS.filter(s => s.l && done(s.id)).map(s => s.id); let misses = 0; if (!passed.length) return;
+    if (my) my.hold = new Promise(go => { my.go = () => { my.hold = null; go(); }; }); o.className = 'over question'; o.id = 'question'; app.append(o); for (const el of app.children) if (el !== o) el.inert = true; Sound.play('look');
+    const keepIn = e => { if (!o.isConnected) removeEventListener('focusin', keepIn); else if (!o.contains(e.target)) o.querySelector('input,button')?.focus(); }; addEventListener('focusin', keepIn);
+    const end = () => { o.remove(); for (const el of app.children) el.inert = false; state.play = { ...bank(), next: pause() }; keepClock(); save(); my?.go(); Sound.play('yes'); toast('Right! Play on.'); hand = performance.now(); if (was?.isConnected) was.focus({ preventScroll: true }); };
+    const paper = (top, body) => { o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="A question" tabindex="-1"><p class="left">${misses ? 'One more question' : 'Answer the question, and you can play on'}</p><h2>${top}</h2>${body}<a class="quiet" href="#robot">Back to the road</a></div>`; if (stage && !my) { stage.settle(); stage.hush(); } };
+    const field = (label, number) => `<form class="card" id="reply1"><input aria-label="${label}" placeholder="${label}" ${FIELD} ${number ? 'inputmode="numeric"' : ''}><button class="btn">Check</button></form><p class="say1" id="say1" aria-live="polite"></p>`;
+    const say = t => { $('#say1').innerHTML = t; }, box = () => o.querySelector('input'), ready = () => { (TOUCH.matches || !box() ? o.firstChild : box()).focus({ preventScroll: true }); o.firstChild.scrollTop = 0; };
+    const miss = (right, why) => { misses++; Sound.play('empty'); o.querySelector('.card,.options').insertAdjacentHTML('afterend', `<div class="why"><p><b>Not quite.</b> The right answer is <code>${esc(right)}</code></p><p>${md(why)}</p><button class="btn">Next question</button></div>`); for (const b of o.querySelectorAll('.card input,.card button,.options button')) b.disabled = true; const b = o.querySelector('.why .btn'); b.onclick = next; b.focus(); };
+
+    function command() { // like the warm-up: type it from memory; after a mistake copy it once
+      const all = cardIds(), old = due(), from = [old, all].map(l => l.filter(id => !asked.includes(id))).find(l => l.length) || all, id = from[Math.floor(Math.random() * from.length)], [what, code] = CARDS[id]; asked.push(id); let copy = false;
+      paper(esc(what), `<p>Type the command.</p><div class="sample copy" hidden><span>It is written like this</span><pre>${paint(code)}</pre></div>${field('Type it here')}`); byHand(box()); ready();
+      $('#reply1').onsubmit = e => {
+        e.preventDefault(); const t = box().value, card = state.cards[id]; if (!t.trim()) return;
+        if (tidy(t) === tidy(code)) { if (!copy && card.d <= day()) setCard(id, card.l + 1); end(); return; }
+        if (copy) { say(`Compare every sign: <code>${sampleHTML(code, [t])}</code>`); return; }
+        copy = true; setCard(id, 1); save(); Sound.play('empty'); o.querySelector('.sample').hidden = false; say(tidy(t + ';') === tidy(code) ? 'So close! Only the semicolon is missing. Type it once more.' : 'Not yet. Look at it and type it once more.'); box().value = ''; box().focus();
+      };
+    }
+    function next() {
+      if (cardIds().length && (misses > 1 || Math.random() < 0.4)) { command(); return; } // after two mistakes: something he can always do, copy a command
+      const q = nextQuestion(passed, asked.slice(-14)); asked.push(q.i); const code = q.code ? `<pre class="code">${paint(q.code).split('\n').map((l, i) => q.numbers ? `<i>${i + 1}</i>${l}` : l).join('\n')}</pre>` : '';
+      if (!q.options) {
+        paper(md(q.ask), `${code}${field('Your answer', /^\d+$/.test(q.right))}`); ready();
+        $('#reply1').onsubmit = e => { e.preventDefault(); const r = isRight(q, box().value); if (r.tip) say(r.tip); else if (r.ok) end(); else { say(''); miss(q.right, q.why); } }; return;
+      }
+      const look = q.options.every(x => /[;=()[\]<>]|\.\w|^\W$|^(begin|end)\b|^\d+ \S+ \d+$/.test(x)) ? 'code' : '';
+      paper(md(q.ask), `${code}<div class="options ${look} ${Math.max(...q.options.map(x => x.length)) > 19 ? 'long' : ''}">${q.options.map(x => `<button>${esc(x)}</button>`).join('')}</div>`); ready();
+      o.querySelector('.options').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.textContent === q.right) { end(); return; } b.classList.add('bad'); [...b.parentNode.children].find(x => x.textContent === q.right).classList.add('good'); miss(q.right, q.why); };
+    }
+    next();
   }
   // All desks: open one, make a new one, copy or delete one
   function desksSheet(now, shown) {
@@ -656,10 +774,11 @@
     if (h === '#warm-up') { warmUp(); return; }
     if (h === '#big-run') { bigRun(); return; }
     if (h === '#sandbox') { sandbox(); return; }
+    if (h === '#parents-new-code') { state.rules = { ...state.rules, code: '', t: Date.now() }; save(); try { history.replaceState(null, '', '#robot'); } catch { /* the address stays */ } home(); grown(); return; } // the first code works again
     if (s) try { history.replaceState(null, '', '#robot'); } catch { /* the lesson is still closed: stay on the road */ }
     home();
   }
-  const boot = d => { if (d?.state) state = merge(state, clean(d.state)); addEventListener('hashchange', route); route(); connect(); };
+  const boot = d => { if (d?.state) state = merge(state, clean(d.state)); const fresh = !state.play; takeClock(); bank(); if (fresh) save(); addEventListener('hashchange', route); route(); connect(); };
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ state }));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);

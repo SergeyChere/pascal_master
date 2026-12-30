@@ -9,7 +9,7 @@ def eq(name, got, want):
 with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 1280, 'height': 800}); ctx.grant_permissions(['clipboard-read', 'clipboard-write']); wire(ctx)
     pg = ctx.new_page(); errs = listen(pg)
-    pg.goto(URL); pg.evaluate("localStorage.setItem('robot-road-speed','6')"); pg.clock.install(time=datetime.datetime(2027, 1, 10, 15, 0))
+    remember(pg, {'rules': RULES}, 6); pg.clock.install(time=datetime.datetime(2027, 1, 10, 15, 0))
     tick = lambda ms=400: (pg.clock.run_for(ms), None)[1]
     def until(js, arg=None, n=400):
         for _ in range(n):
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     day(26); eq('day 26: nothing', due(), ''); day(27); eq('day 27 (16 days later)', due(), 'Warm-up: 3 commands'); drill(); day(200); eq('learned for good', due(), '')
     eq('letters are counted', int(pg.inner_text('.score b >> nth=1').replace(',', '')) > 150, True)
     pg.mouse.click(300, 400); pg.clock.run_for(300); eq('the robot answers a click', pg.inner_text('.say') != '', True)
-    pg.click('#grown'); pg.click('#all'); pg.click('.over .shut'); pg.evaluate("location.hash = 'lesson-2-1'"); until("!!document.querySelector('.tabs')"); eq('all lessons open, but their steps are locked', pg.eval_on_selector_all('.tabs .lock', 'a => a.length'), 3)
-    home(); pg.click('#grown'); pg.click('#reset'); pg.click('#reset'); until("!!document.querySelector('.go .btn')"); eq('start over', pg.inner_text('.go .btn'), 'Start')
+    pg.click('#grown'); eq('the settings are behind a code', (pg.query_selector('#all'), pg.query_selector('#reset')), (None, None)); pg.fill('#pin', PIN); pg.press('#pin', 'Enter'); pg.click('#all'); pg.click('.over .shut'); pg.evaluate("location.hash = 'lesson-2-1'"); until("!!document.querySelector('.tabs')"); eq('all lessons open, but their steps are locked', pg.eval_on_selector_all('.tabs .lock', 'a => a.length'), 3)
+    home(); pg.click('#grown'); pg.fill('#pin', PIN); pg.press('#pin', 'Enter'); pg.click('#reset'); pg.click('#reset'); until("!!document.querySelector('.go .btn')"); eq('start over', pg.inner_text('.go .btn'), 'Start')
     eq('no errors on the page', errs, []); b.close()
 print('problems:', bad)

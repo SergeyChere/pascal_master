@@ -5,7 +5,7 @@ SIZES = [(1920, 950), (1440, 780), (1366, 650), (1280, 600), (1024, 690), (1000,
 if len(sys.argv) > 1 and 'x' in sys.argv[1]: SIZES = [tuple(map(int, a.split('x'))) for a in sys.argv[1:] if 'x' in a]
 ALL = json.loads(subprocess.check_output(['node', '-e', "const {CHAPTERS}=require(process.argv[1]);console.log(JSON.stringify(CHAPTERS.flatMap(c=>[...c.lessons.map(l=>({id:l.id,sample:l.sample,change:l.rounds[1].answer})),{id:c.project.id,n:String(c.n),code:c.project.answer,v:c.project.vary?c.project.vary[0]:null,inp:c.project.answers?c.project.answers(c.project.vary?c.project.vary[0]:undefined).map(String):[]}])))", f'{ROOT}/src/course.js']))
 BY = {x['id']: x for x in ALL}; IDS = [x['id'] for x in ALL]
-def state(n, due): return {'epoch': 0, 'typed': 1812, 'done': {k: 1 for k in IDS[:n]}, 'at': {}, 'cards': {c: {'l': 1, 'd': '2020-01-01' if due else '2090-01-01', 't': 1} for c in (['begin', 'end', 'say', 'go'] if n else [])}, 'runs': {x['n']: {'code': x['code'], 'inputs': x['inp'], 'v': x['v'], 't': 1} for x in ALL[:n] if 'code' in x}, 'code': {}, 'robot': {'name': 'Bolt', 't': 1} if n > 4 else {}}
+def state(n, due): return {'epoch': 0, 'rules': RULES, 'typed': 1812, 'done': {k: 1 for k in IDS[:n]}, 'at': {}, 'cards': {c: {'l': 1, 'd': '2020-01-01' if due else '2090-01-01', 't': 1} for c in (['begin', 'end', 'say', 'go'] if n else [])}, 'runs': {x['n']: {'code': x['code'], 'inputs': x['inp'], 'v': x['v'], 't': 1} for x in ALL[:n] if 'code' in x}, 'code': {}, 'robot': {'name': 'Bolt', 't': 1} if n > 4 else {}}
 CHECK = """() => {
   const W = innerWidth, H = innerHeight, bad = [], see = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== 'hidden'; }, d = document.scrollingElement;
   if (d.scrollHeight > H + 1 || d.scrollWidth > W + 1) bad.push(`the page scrolls: ${d.scrollWidth}x${d.scrollHeight}`);
@@ -52,7 +52,14 @@ with sync_playwright() as p:
         for t in ('robot', 'thing', 'arrow'): pg.click(f'[data-id={t}]'); look('tool-' + t, 60) # the longest texts about the tools
         pg.click('#tabs button'); pg.fill('#code', BY['9-p']['code']); blur(); look('free'); pg.click('#idea'); look('idea'); pg.click('.res .shut'); pg.click('#book'); look('words'); pg.click('#words .shut'); pg.click('#run'); pg.wait_for_selector('#keys:not([hidden])', timeout=20000); look('free-keys', 600); pg.click('#run')
         for t in ('field', 'maze', 'screen', 'empty'): pg.click('#desks'); pg.click(f'[data-new={t}]'); pg.wait_for_timeout(300)
-        look('empty', 500); pg.click('#desks'); look('desks')
+        look('empty', 500); pg.click('#desks'); look('desks'); pg.click('.over .shut')
+        def soon(used, next): pg.evaluate("([u, n]) => { const c = JSON.parse(localStorage.getItem('robot-road-play')); localStorage.setItem('robot-road-play', JSON.stringify([c[0], c[1] + u, n])); dispatchEvent(new StorageEvent('storage', { key: 'robot-road-play' })); }", [used, next])
+        for i, name in ((51, 'q-long'), (36, 'q-type'), (38, 'q-choose'), (83, 'q-words'), (None, 'q-command')): # the biggest questions
+            pg.evaluate("i => { if (i === null) Math.random = () => 0; else { Math.random = () => 0.9; window.nextQuestion = () => makeQuestion(i, () => 0.6); } }", i); soon(1, -1); pg.wait_for_selector('#question', timeout=9000); look(name)
+            if pg.query_selector('.options'): pg.evaluate("[...document.querySelectorAll('.options button')].find(b => b.textContent !== makeQuestion(%s, () => 0.6).right).click()" % i)
+            else: pg.fill('#reply1 input', '99999'); pg.click('#reply1 button')
+            look(name + '-no'); pg.click('#question .quiet'); pg.wait_for_selector('.home'); soon(1, 300); pg.evaluate("location.hash = 'sandbox'"); pg.wait_for_selector('#desks')
+        soon(5000, 300); pg.wait_for_function("document.querySelector('#app').innerText.includes('Time for a lesson')", timeout=9000); look('closed', 500); pg.click('.two .line'); pg.wait_for_selector('.home'); look('home-closed', 500); pg.click('#grown'); unlock(pg); look('settings'); pg.evaluate("document.querySelector('.over>div').scrollTop = 9999"); look('settings2')
         pg.close(); pg, e = fresh(state(len(IDS), False)); errs += e; look('all-done', 900)
         if errs: print('  errors:', errs); total += len(errs)
         ctx.close()

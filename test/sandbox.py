@@ -88,6 +88,7 @@ with sync_playwright() as p:
     # ---- many desks
     for t in ('field', 'maze', 'screen'): pg.click('#desks'); pg.click(f'[data-new={t}]'); settled()
     eq('new desks', (desks(), pg.inner_text('h1'), mode()), (4, 'Desk 4', 'Program')); eq('the new screen', stage('!!l.screen'), True)
+    pg.click('#desks'); seen = len(pg.query_selector_all('[data-new=maze] rect[width="57"]')), pg.inner_html('[data-new=maze] svg'); pg.click('[data-new=maze]'); settled(); pg.click('#desks'); eq('the maze in the picture is the maze he gets', pg.inner_html('.desks .on svg') == seen[1] and seen[0] > 10, True); [pg.click('.desks .on .gone') for _ in range(2)]; pg.click('.over .shut')
     pg.click('#desks'); pg.click('[data-new=empty]'); settled(); eq('an empty desk opens for building', (pg.inner_text('h1'), mode()), ('Desk 5', 'Build'))
     pg.click('#desks'); eq('all of them', [x.inner_text() for x in pg.query_selector_all('.desks:not(.new) b')], ['Test', 'Desk 2', 'Desk 3', 'Desk 4', 'Desk 5']); pg.click('.desks li >> nth=0 >> .copy'); settled(); eq('a copy', (desks(), pg.inner_text('h1'), saved()[2]), (6, 'Test', ' S..o... '))
     pg.click('#desks'); pg.click('.desks li >> nth=1 >> .gone'); eq('Really?', (desks(), pg.inner_text('.desks li >> nth=1 >> .gone')), (6, 'Really?')); pg.click('.desks li >> nth=1 >> .gone'); eq('deleted', (desks(), len(pg.query_selector_all('.desks:not(.new) li'))), (5, 5))

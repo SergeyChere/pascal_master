@@ -5497,13 +5497,14 @@ class StageFlat extends StageBase {
   // All desks: open one, make a new one, copy or delete one
   function desksSheet(now, shown) {
     const o = document.createElement('div'); o.className = 'over'; o.id = 'over'; const all = deskIds().map(id => [id, state.desks[id]]); if (!all.some(([id]) => id === now)) all.push([now, shown]);
+    const fresh = Object.fromEntries(NEW_DESKS.map(t => [t.id, t.make(Math.random)])); // the maze in the picture is the maze he gets
     o.innerHTML = `<div class="wide" role="dialog" aria-modal="true" aria-label="My desks">${SHUT}<h2>My desks</h2><ol class="desks">${all.map(([id, k]) => `<li class="${id === now ? 'on' : ''}" data-id="${id}"><button class="open">${deskSVG(k.m, DIRS[k.d], k.s)}<b>${esc(deskName(k, k.n))}</b></button><div><button class="quiet copy">Copy</button><button class="quiet gone">Delete</button></div></li>`).join('')}</ol>
-      <h2>New desk</h2><ol class="desks new">${NEW_DESKS.map(t => { const m = t.make(Math.random); return `<li data-new="${t.id}"><button class="open">${deskSVG(m.m, DIRS[m.d], m.s)}<b>${t.name}</b></button></li>`; }).join('')}</ol></div>`;
+      <h2>New desk</h2><ol class="desks new">${NEW_DESKS.map(({ id, name }) => `<li data-new="${id}"><button class="open">${deskSVG(fresh[id].m, DIRS[fresh[id].d], fresh[id].s)}<b>${name}</b></button></li>`).join('')}</ol></div>`;
     app.append(o); const shut = () => { o.remove(); $('#desks')?.focus(); }; o.querySelector('.shut').focus({ preventScroll: true }); o.onkeydown = e => { if (e.key === 'Escape') shut(); };
     const make = k => { if (deskIds().length >= 30) { toast('You have 30 desks. Delete an old one first.'); return; } const id = newId(), n = newNumber(); state.desks = { ...state.desks, [id]: { ...k, n, t: Date.now() } }; save(); openDesk(id, state.desks[id], k.m.join('').trim() === 'S' && !k.s ? 'build' : 'program'); };
     o.onclick = e => {
       if (e.target === o || e.target.closest('.shut')) { shut(); return; } const li = e.target.closest('li'), b = e.target.closest('button'); if (!li || !b) return;
-      if (li.dataset.new) { make({ ...NEW_DESKS.find(t => t.id === li.dataset.new).make(Math.random), c: '' }); return; }
+      if (li.dataset.new) { make({ ...fresh[li.dataset.new], c: '' }); return; }
       const id = li.dataset.id, k = state.desks[id] || shown;
       if (b.matches('.open')) { if (id === now) shut(); else openDesk(id, k, 'program'); return; }
       if (b.matches('.copy')) { make(k); return; }

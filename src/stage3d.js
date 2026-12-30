@@ -6,7 +6,9 @@ const COLORS = { orange: '#ff8a2a', teal: '#19b6ad', mint: '#8fe6df', pink: '#ff
 function makeStage3D(T) {
   const U = 1 / 300, px = x => (x - 211) * U, py = y => (450 - y) * U; // the flat drawing -> 3D units
   const ramp = new T.DataTexture(new Uint8Array([165, 222, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
-  const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+  const cache = new Map(), once = (k, f) => { if (!cache.has(k)) { const v = f(); v.kept = true; cache.set(k, v); } return cache.get(k); };
+  // Gives the memory back: what was made only for this thing
+  const forget = o => o.traverse(m => { if (!m.isMesh) return; if (!m.geometry.kept) m.geometry.dispose(); const t = m.material, map = t.map; if (map && !map.kept) { map.dispose(); if (!t.kept) t.dispose(); } });
   const toon = c => once('toon' + c, () => new T.MeshToonMaterial({ color: c, gradientMap: ramp }));
   const flat = c => once('flat' + c, () => new T.MeshBasicMaterial({ color: c }));
   // An outline is a slightly bigger copy of the shape, seen from inside
@@ -23,7 +25,7 @@ function makeStage3D(T) {
     for (let i = 0; i < p.count; i++) { const k = key(i), v = sum.get(k) || new T.Vector3(); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); sum.set(k, v); }
     for (const v of sum.values()) v.normalize();
     for (let i = 0; i < p.count; i++) { const v = sum.get(key(i)); n.setXYZ(i, v.x, v.y, v.z); }
-    hulls.set(geo, g); return g;
+    g.kept = geo.kept; hulls.set(geo, g); return g;
   }
   const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
@@ -252,7 +254,8 @@ function makeStage3D(T) {
       this.world = new T.Group(); s.add(this.world); this.bits = new T.Group(); s.add(this.bits); this.marks = new T.Group(); s.add(this.marks);
       this.robot = new Robot(); s.add(this.robot.root);
       this.view = { az: 0.62, el: 0.52, dist: 8, target: new T.Vector3(), daz: 0, del: 0 }; this.want = null; this.gates = []; this.erasers = []; this.moving = []; this.quake = 0;
-      this.theme(); this.drag();
+      this.high = { S: 1.45, l: 1.3, L: 1.15, F: 0.95, o: 0.45, X: 0.35, '#': 0.45, 1: 1, 2: 0.6, 3: 0.95, 4: 0.7, 5: 0.5, 6: 0.75 }; // for the finger that builds
+      this.theme(); this.drag(); this.grip(this.r.domElement);
       new ResizeObserver(() => this.resize()).observe(this.el);
       document.fonts?.ready.then(() => { if (this.levels) this.build(); });
     }
@@ -265,51 +268,50 @@ function makeStage3D(T) {
     }
     drag() {
       let on = null; const c = this.r.domElement; c.style.touchAction = 'pinch-zoom'; c.style.cursor = 'grab';
-      c.addEventListener('pointerdown', e => { on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+      c.addEventListener('pointerdown', e => { if (this.hand) return; on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
       c.addEventListener('pointermove', e => { if (!on) return; this.view.daz = on.a - (e.clientX - on.x) * 0.008; this.view.del = Math.max(-0.3, Math.min(0.75, on.l + (e.clientY - on.y) * 0.004)); });
       const off = e => { if (on && e.type === 'pointerup' && Math.hypot(e.clientX - on.x, e.clientY - on.y) < 6) this.onTap?.(); on = null; c.style.cursor = 'grab'; }; c.addEventListener('pointerup', off); c.addEventListener('pointercancel', off);
     }
+    // The place on the desk (or h above it) under a point of the window
+    groundAt(X, Y, h = 0) {
+      const b = this.r.domElement.getBoundingClientRect(), ray = this.ray = this.ray || new T.Raycaster(); ray.setFromCamera(new T.Vector2((X - b.left) / b.width * 2 - 1, 1 - (Y - b.top) / b.height * 2), this.cam);
+      const { origin: o, direction: d } = ray.ray, k = (h - o.y) / d.y; return k > 0 ? { x: o.x + d.x * k, z: o.z + d.z * k } : null;
+    }
+    // A blue frame around the square under the finger
+    point(q) {
+      if (!this.frame3) { const s = roundRect(1.02, 1.02, 0.17); s.holes.push(roundRect(0.86, 0.86, 0.1)); this.frame3 = new T.Mesh(new T.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), flat(this.colors.pen)); this.frame3.position.y = 0.075; this.s.add(this.frame3); }
+      this.frame3.visible = !!q; if (q) { this.frame3.position.x = q.x + this.offset.x; this.frame3.position.z = q.z + this.offset.z; }
+    }
+    nudge() { this.robot.kick(-2.2); }
     resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.view.up = null; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
     setParts(got) { this.got = new Set(got); this.robot.dress(this.got, this.colors); }
 
     // ----- building the road from maps -----
-    load(levels, { mode = 'road', at = 0, notes = true } = {}) {
-      this.settle(); this.hush(); this.levels = levels; this.notes = notes; this.view.daz = this.view.del = 0;
+    load(levels, { mode = 'road', at = 0, notes = true, glide = false } = {}) { // glide: the camera goes there slowly
+      const v = this.view; this.settle(); this.hush(); this.levels = levels; this.notes = notes; if (glide) { v.caz += v.daz; v.cel += v.del; } v.daz = v.del = 0; if (this.frame3) this.frame3.visible = false;
       this.build(); this.clearMarks();
       this.enter(at);
-      if (mode === 'road') this.frameOn('level', at, true); else this.frameOn(mode, at, true);
+      this.frameOn(mode === 'road' ? 'level' : mode, at, !glide);
     }
     build() {
-      const old = [...this.world.children]; this.world.clear(); old.forEach(o => o.traverse(m => { if (m.isMesh) m.geometry.dispose(); })); this.gates = []; this.erasers = []; this.moving = [];
+      const old = [...this.world.children]; this.world.clear(); old.forEach(forget); this.gates = []; this.erasers = []; this.moving = [];
       this.layout(); this.levels.forEach((l, i) => { if (i) { const q = this.levels[i - 1]; this.tile(q.offset.x + q.end.x + 1, q.offset.z + q.end.z); } this.level(l); });
       this.robot.dress(this.got, this.colors);
     }
     tile(x, z, color = this.colors.road) { return solid(once('tile', () => slab(roundRect(0.9, 0.9, 0.13), 0.05, 0.012).rotateX(-Math.PI / 2)), color, { at: [x, 0.026, z], fat: 0.007, shadow: false, to: this.world }); }
     level(l) {
-      const g = this.world, { x: ox, z: oz } = l.offset, box3 = l.box = new T.Box3();
+      const g = this.world, { x: ox, z: oz } = l.offset, box3 = l.box = new T.Box3(); l.cells = new Map(); if (l.grid) this.squares(l);
       l.map.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === ' ') return;
-        const X = x + ox, Z = z + oz, near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => /[^ ltX]/.test((l.map[z + b] || '')[x + a] || ' ')); box3.expandByPoint(new T.Vector3(X - 0.5, 0, Z - 0.5)); box3.expandByPoint(new T.Vector3(X + 0.5, 1.5, Z + 0.5));
-        if (c === '=') { let n = 1; while (row[x - n] === '=') n++; this.ruler(X, Z, n); return; }
-        if (c === 'X') { this.brick(X, Z); return; }
-        if (c === 'l') { this.lamp(l, X, Z, near[0] || [0, 1]); return; }
-        if (c === 't') { this.thing(l, X, Z, (l.things || [])[l.kit.things.size]); return; }
-        this.tile(X, Z);
-        if (c === 'o') this.roadPin(l, X, Z, near.some(n => n[0]));
-        if (c === 'L') this.trafficLight(l, X, Z);
-        if (c === 'A') this.arrowSign(X, Z, l.arrow === 'right' ? 1 : -1);
-        if (c === 'S') solid(new T.TorusGeometry(0.3, 0.016, 8, 40).rotateX(Math.PI / 2), this.colors.pen, { at: [X, 0.055, Z], fat: 0, shadow: false, to: g });
-        if (c === 'F' || c === 'E') this.flag(X, Z);
-        if (c === '#') this.eraser(X, Z);
-        if (c === 'p') this.pin(X, Z - 0.62);
-        if (c === 'G') this.gate(X, Z);
+        box3.expandByPoint(new T.Vector3(x + ox - 0.5, 0, z + oz - 0.5)); box3.expandByPoint(new T.Vector3(x + ox + 0.5, 1.5, z + oz + 0.5)); this.cell(l, c, x, z);
       }));
       const lo = { x: box3.min.x, z: box3.min.z }, hi = { x: box3.max.x, z: box3.max.z }, mid = (lo.x + hi.x) / 2, sx = l.start.x + ox, sz = l.start.z + oz;
       if (l.maze) l.eye = { az: 0.36, el: 0.98 };
-      if (l.signal) { this.tower(l, sx + 2.3, sz - 1.5); box3.expandByPoint(new T.Vector3(sx + 2.3, 2.6, sz - 1.7)); }
-      if (l.book) this.logbook(l, l.book === 'road' ? [mid, lo.z - 0.75] : [sx + 1.85, sz - 0.75]);
-      if (l.screen) this.bigScreen(l, sx + 0.85, sz - 0.3);
+      if (l.signal && !l.desk) { this.tower(l, sx + 2.3, sz - 1.5); box3.expandByPoint(new T.Vector3(sx + 2.3, 2.6, sz - 1.7)); }
+      if (l.book && !l.desk) this.logbook(l, l.book === 'road' ? [mid, lo.z - 0.75] : [sx + 1.85, sz - 0.75]);
+      if (l.screen && !l.desk) this.bigScreen(l, sx + 0.85, sz - 0.3);
       if (l.sill) this.window(l, l.end.x + ox, l.end.z + oz);
+      if (l.desk) { this.around(l, lo, hi); return; }
       const clear = !(l.book || l.screen || l.sill || l.signal);
       if (l.river) this.river(l);
       if (l.props === 'case') this.pencilCase(l.start.x + ox, l.start.z + oz);
@@ -318,8 +320,54 @@ function makeStage3D(T) {
       if (clear) this.pencil(mid + 0.5, lo.z - (l.river ? 4.2 : 1.9), 0.1, COLORS.red, 3); this.pencil(hi.x + (l.next ? 0.2 : 1.1), hi.z + 1.5, -0.45, COLORS.green, 2.4); if (!l.river) this.sharpener(lo.x - 0.4, hi.z + 1.1);
       this.clip(mid - 0.6, hi.z + 0.95, 0.5);
     }
-    flag(X, Z) {
-      const g = this.world, x = X + 0.33, z = Z - 0.33;
+    // One square and what stands on it. On a desk of the sandbox every square is a group, so that it can change alone
+    cell(l, c, x, z) {
+      const X = x + l.offset.x, Z = z + l.offset.z, key = `${X},${Z}`, all = this.world, near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => /[^ ltX1-6~]/.test((l.map[z + b] || '')[x + a] || ' ')); let g = all;
+      if (l.desk) {
+        const old = l.cells.get(key); if (old) { all.remove(old); forget(old); l.cells.delete(key); for (const k of [l.kit.pins, l.kit.lamps, l.kit.things, l.kit.lights]) k.delete(key); this.erasers = this.erasers.filter(e => e.x !== X || e.z !== Z); }
+        if (c === ' ') return null; g = this.world = new T.Group(); all.add(g); l.cells.set(key, g);
+      }
+      if (c === '=') { let n = 1; while (l.map[z][x - n] === '=') n++; this.ruler(X, Z, n); }
+      else if (c === 'X') this.brick(X, Z);
+      else if (c === '~') this.puddle(l, x, z);
+      else if (c === 'l') this.lamp(l, X, Z, near[0] || [0, 1]);
+      else if (c === 't' || THINGS[c - 1]) this.thing(l, X, Z, THINGS[c - 1] || (l.things || [])[l.kit.things.size]);
+      else {
+        this.tile(X, Z);
+        if (c === 'o') this.roadPin(l, X, Z, near.some(n => n[0]));
+        if (c === 'L') this.trafficLight(l, X, Z);
+        if (c === 'A') this.arrowSign(X, Z, l.arrow === 'right' ? 1 : -1);
+        if (c === '<' || c === '>') this.arrowSquare(X, Z, c);
+        if (c === 'S') solid(new T.TorusGeometry(0.3, 0.016, 8, 40).rotateX(Math.PI / 2), this.colors.pen, { at: [X, 0.055, Z], fat: 0, shadow: false, to: g });
+        if (c === 'F' || c === 'E') this.flag(X, Z, l.desk);
+        if (c === '#') this.eraser(X, Z);
+        if (c === 'p') this.pin(X, Z - 0.62);
+        if (c === 'G') this.gate(X, Z);
+      }
+      this.world = all; return g;
+    }
+    // The desk has changed: these squares are built again, and their neighbors, because lamps look at the road and ink flows together
+    redraw(l, all) {
+      const did = new Set(); for (const q of all) did.add(`${q.x},${q.z}`);
+      for (const { x, z, c } of all) { const g = this.cell(l, c, x, z), X = x + l.offset.x, Z = z + l.offset.z; if (g) this.tween(420, (e, k) => { const s = Math.max(0.01, 0.6 + 0.4 * boing(k)); g.scale.setScalar(s); g.position.set(X * (1 - s), 0, Z * (1 - s)); }); }
+      for (const { x, z } of all) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + a},${z + b}`, c = (l.map[z + b] || '')[x + a]; if (c && 'lo~'.includes(c) && !did.has(k)) { did.add(k); this.cell(l, c, x + a, z + b); } }
+    }
+    // Empty squares, where the child can build
+    squares(l) {
+      const [w, h] = [l.w, l.map.length], map = words((c, W, H) => { const s = W / w; c.lineWidth = 4; c.strokeStyle = '#8fa8ea'; c.setLineDash([11, 9]); for (let x = 0; x < w; x++) for (let z = 0; z < h; z++) { c.beginPath(); c.fillStyle = '#ffffff'; const a = x * s + 6, b = z * s + 6, q = s - 12, r = 14; c.moveTo(a + r, b); c.arcTo(a + q, b, a + q, b + q, r); c.arcTo(a + q, b + q, a, b + q, r); c.arcTo(a, b + q, a, b, r); c.arcTo(a, b, a + q, b, r); c.closePath(); c.fill(); c.stroke(); } }, w * 112, h * 112);
+      const m = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(l.offset.x + w / 2 - 0.5, 0.008, l.offset.z + h / 2 - 0.5); this.world.add(m);
+    }
+    // What the program of the sandbox needs stands behind the desk: the big screen, the logbook, the radio tower
+    around(l, lo, hi) {
+      const mid = (lo.x + hi.x) / 2, one = l.w === 1 && l.map.length === 1, back = lo.z - 0.35, tall = this.cam.aspect < 1.2, big = one ? 1 : Math.max(1.25, tall ? Math.min(1.8, (hi.x - lo.x) * 0.23) : 0), W = 3.42 * big; let right = hi.x, left = lo.x; // a high window has room for a big screen
+      if (l.screen) { const x = one ? hi.x + 0.35 : mid - W / 2; this.bigScreen(l, x, one ? l.start.z + l.offset.z - 0.3 : back, big, one ? 0 : 0.75); right = Math.max(right, x + W); left = Math.min(left, x); if (!one) l.eye = { az: 0.16, el: 0.42 }; }
+      if (l.book) { const b = one ? 1 : 1.6, w = 1.2 * b, x = l.screen ? left - w - 0.15 : one ? hi.x + 1.35 : mid; this.logbook(l, [x, one && !l.screen ? l.start.z + l.offset.z - 0.75 : back - 0.35 * b], b); left = Math.min(left, x - w); right = Math.max(right, x + w); }
+      if (l.signal) { const x = right + 0.6, z = one ? l.start.z + l.offset.z - 1 : back; this.tower(l, x, z); l.box.expandByPoint(new T.Vector3(x + 0.3, 2.3, z)); }
+      if (!l.screen && (l.map.length > 3 || /X/.test(l.map.join('')))) l.eye = { az: 0.12, el: 1 };
+      const d = l.whole; this.pencil(d.x + d.w / 2 - 0.2, d.z - 1.5, 0.1, COLORS.red, 3); this.pencil(d.x + d.w + 0.7, d.z + d.h + 0.6, -0.45, COLORS.green, 2.4); this.sharpener(d.x - 1.1, d.z + d.h - 0.2); this.clip(d.x + d.w / 2 - 1, d.z + d.h + 0.35, 0.5);
+    }
+    flag(X, Z, near) { // near: in the front corner, so that from above it is clear where it stands
+      const g = this.world, x = X + (near ? 0.36 : 0.33), z = Z + (near ? 0.3 : -0.33);
       solid(new T.CylinderGeometry(0.018, 0.018, 0.95, 10), '#8f9fce', { at: [x, 0.5, z], fat: 0.007, to: g });
       const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.13); s.lineTo(0, 0.27); s.lineTo(0, 0); const f = solid(slab(s, 0.02, 0.004), COLORS.red, { at: [x + 0.01, 0.68, z], rot: [0, -0.25, 0], fat: 0.008, to: g }); this.moving.push(t => { f.rotation.y = -0.25 + Math.sin(t * 3) * 0.14; });
       solid(new T.SphereGeometry(0.038, 14, 10), COLORS.yellow, { at: [x, 0.99, z], fat: 0.007, to: g });
@@ -343,15 +391,26 @@ function makeStage3D(T) {
       const m = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, fog: false })); m.renderOrder = 5; m.scale.set(high * wide, high, 1); return m;
     }
     pop(text, x, y, z) { const m = this.sign(text), w = m.scale.x / m.scale.y; this.s.add(m); this.tween(720, (e, k) => { const h = 0.52 * (k < 0.3 ? boing(k / 0.3) : k > 0.8 ? (1 - k) * 5 : 1); m.position.set(x, y + 0.45 * e, z); m.scale.set(h * w, h, 1); if (k === 1) this.s.remove(m); }); }
-    trafficLight(l, X, Z) {
-      const q = new T.Group(); q.position.set(X, 0, Z - 0.7); q.rotation.y = 0.3; this.world.add(q);
+    trafficLight(l, X, Z) { // on a desk of the sandbox it is smaller and stands on its own square
+      const q = new T.Group(), now = l.kit.now || (l.lights || ['green'])[0]; if (l.desk) { q.position.set(X - 0.37, 0, Z + 0.3); q.scale.setScalar(0.62); } else q.position.set(X, 0, Z - 0.7); q.rotation.y = 0.3; this.world.add(q);
       solid(new T.CylinderGeometry(0.07, 0.07, 1, 18), '#ffffff', { at: [0, 0.5, 0], to: q }); solid(new T.CylinderGeometry(0.082, 0.082, 0.3, 18), COLORS.purple, { at: [0, 0.15, 0], to: q }); solid(box(0.5, 0.94, 0.26, 0.09), '#36418f', { at: [0, 1.42, 0], to: q });
       const lamp = (y, c, dim) => ({ m: solid(new T.SphereGeometry(0.17, 24, 18), dim, { at: [0, 1.42 + y, 0.09], fat: 0.008, shadow: false, to: q }), on: flat(c), off: toon(dim), glow: this.glow(0.66, c, q, [0.04, 1.42 + y, 0.46]) });
-      l.kit.light = { q, red: lamp(0.21, '#ff3b4a', '#75365a'), green: lamp(-0.21, '#2ee67d', '#2c666a') };
-      solid(box(0.08, 0.72, 0.012, 0.004).rotateX(-Math.PI / 2), '#ffffff', { at: [X - 0.36, 0.057, Z], fat: 0, shadow: false, to: this.world }); this.lightIs(l, (l.lights || ['green'])[0]);
+      l.kit.lights.set(`${X},${Z}`, { q, size: q.scale.x, red: lamp(0.21, '#ff3b4a', '#75365a'), green: lamp(-0.21, '#2ee67d', '#2c666a') });
+      if (!l.desk) solid(box(0.08, 0.72, 0.012, 0.004).rotateX(-Math.PI / 2), '#ffffff', { at: [X - 0.36, 0.057, Z], fat: 0, shadow: false, to: this.world }); this.lightIs(l, now);
     }
-    lightIs(l, color) { const k = l.kit.light; for (const c of ['red', 'green']) { k[c].m.material = c === color ? k[c].on : k[c].off; k[c].glow.visible = c === color; } k.now = color; }
-    light(color) { const k = this.here?.kit.light; if (!k || k.now === color) return; this.lightIs(this.here, color); this.sound('light', color); this.tween(420, (e, q) => { k.q.scale.y = 1 + 0.1 * Math.sin(q * Math.PI * 2) * (1 - q); }); }
+    lightIs(l, color) { l.kit.now = color; for (const k of l.kit.lights.values()) for (const c of ['red', 'green']) { k[c].m.material = c === color ? k[c].on : k[c].off; k[c].glow.visible = c === color; } }
+    light(color) { const k = this.here?.kit; if (!k?.lights.size || k.now === color) return; this.lightIs(this.here, color); this.sound('light', color); for (const q of k.lights.values()) this.tween(420, (e, t) => { q.q.scale.y = q.size * (1 + 0.1 * Math.sin(t * Math.PI * 2) * (1 - t)); }); }
+    // A square with an arrow that says left or right, like a road sign
+    arrowSquare(X, Z, c) {
+      const map = once('arrow' + c, () => words((g, W) => { g.translate(W / 2, W / 2); g.scale(c === '>' ? -W / 60 : W / 60, W / 60); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.arc(0, 0, 23, 0, 7); g.fillStyle = COLORS.blue; g.fill(); g.lineWidth = 3; g.strokeStyle = '#1d2558'; g.stroke(); g.beginPath(); g.moveTo(8, 13); g.lineTo(8, 2); g.quadraticCurveTo(8, -5, 1, -5); g.lineTo(-10, -5); g.moveTo(-4, -12); g.lineTo(-11, -5); g.lineTo(-4, 2); g.lineWidth = 5.5; g.strokeStyle = '#ffffff'; g.stroke(); }, 192, 192));
+      const m = new T.Mesh(once('arrowp', () => new T.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2)), once('arrowm' + c, () => new T.MeshBasicMaterial({ map, transparent: true }))); m.position.set(X, 0.06, Z); this.world.add(m);
+    }
+    // A little lake of ink. Squares of ink next to each other flow together
+    puddle(l, x, z) {
+      const X = x + l.offset.x, Z = z + l.offset.z, ink = (a, b) => (l.map[z + b] || '')[x + a] === '~', put = (geo, a, b, c, y) => { const m = new T.Mesh(geo, flat(c)); m.position.set(X + a, y, Z + b); this.world.add(m); return m; }, wave = once('wave', () => box(0.3, 0.035, 0.004, 0.002).rotateX(-Math.PI / 2));
+      put(once('ink', () => new T.ShapeGeometry(roundRect(1.02, 1.02, 0.3), 8).rotateX(-Math.PI / 2)), 0, 0, '#2b41cf', 0.012); for (const [a, b] of [[1, 0], [0, 1]]) if (ink(a, b)) put(once('ink2', () => new T.PlaneGeometry(1.02, 1.02).rotateX(-Math.PI / 2)), a / 2, b / 2, '#2b41cf', 0.012);
+      put(wave, -0.14, -0.16, '#6f86ff', 0.02); put(wave, 0.17, 0.18, '#6f86ff', 0.02);
+    }
     arrowSign(X, Z, way) {
       const s = new T.Shape(); [[-0.36, -0.1], [0.05, -0.1], [0.05, -0.25], [0.42, 0], [0.05, 0.25], [0.05, 0.1], [-0.36, 0.1]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const turn = -way * Math.PI / 2;
       const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), flat('#2541c4')); m.position.set(X, 0.058, Z); m.rotation.y = turn; m.scale.setScalar(0.9); this.world.add(m);
@@ -391,14 +450,14 @@ function makeStage3D(T) {
     }
     brick(X, Z) { const c = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green, COLORS.orange][Math.abs(X * 3 + Z * 7) % 5]; solid(once('brick', () => box(0.94, 0.3, 0.94, 0.05)), c, { at: [X, 0.15, Z], to: this.world }); solid(once('stud', () => new T.CylinderGeometry(0.24, 0.24, 0.1, 22)), c, { at: [X, 0.34, Z], fat: 0.008, to: this.world }); }
     // An open notebook: files are written here and read from here
-    logbook(l, [X, Z]) {
-      const W = 2.3, H = 1.7, q = new T.Group(); q.position.set(X, 0.86, Z); q.rotation.set(-0.42, 0.1, 0, 'YXZ'); this.world.add(q);
+    logbook(l, [X, Z], big = 1) {
+      const W = 2.3, H = 1.7, q = new T.Group(); q.position.set(X, 0.86 * big, Z); q.scale.setScalar(big); q.rotation.set(-0.42, 0.1, 0, 'YXZ'); this.world.add(q);
       solid(box(W + 0.16, H + 0.14, 0.1, 0.05), COLORS.blue, { at: [0, 0, -0.07], to: q }); solid(box(W, H, 0.03, 0.02), '#ffffff', { fat: 0.006, to: q }); for (let i = 0; i < 9; i++) solid(new T.TorusGeometry(0.06, 0.014, 6, 16).rotateY(Math.PI / 2), COLORS.steel, { at: [-W * 0.42 + i * W * 0.105, H / 2 + 0.03, 0], fat: 0.005, shadow: false, to: q });
       const c = document.createElement('canvas'); c.width = 640; c.height = 473; const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
       const m = new T.Mesh(new T.PlaneGeometry(W - 0.04, H - 0.04), new T.MeshBasicMaterial({ map })); m.position.z = 0.018; q.add(m);
       const pencil = new T.Group(); pencil.rotation.set(0.5, 0, -0.6); q.add(pencil); solid(new T.CylinderGeometry(0.045, 0.045, 0.6, 6), COLORS.yellow, { at: [0, 0.42, 0], to: pencil }); solid(new T.ConeGeometry(0.045, 0.12, 6).rotateX(Math.PI), COLORS.wood, { at: [0, 0.06, 0], to: pencil }); pencil.visible = false;
-      l.kit.book = { q, c, map, pencil, W, H, name: '', text: '', mark: -1 }; const first = Object.entries(l.files || {})[0]; if (first) Object.assign(l.kit.book, { name: first[0], text: first[1] }); this.page(l.kit.book);
-      for (const a of [-1, 1]) l.box.expandByPoint(new T.Vector3(X + a * W * 0.5, 1.75, Z - 0.3));
+      l.kit.book = { q, c, map, pencil, W, H, name: '', text: '', mark: -1 }; const first = l.page || Object.entries(l.files || {})[0]; if (first) Object.assign(l.kit.book, { name: first[0], text: first[1] }); this.page(l.kit.book);
+      for (const a of [-1, 1]) l.box.expandByPoint(new T.Vector3(X + a * W * big * 0.5, 1.75 * big, Z - 0.3 * big));
     }
     // Draws the page and says where the last letter stands
     page(k) {
@@ -422,22 +481,27 @@ function makeStage3D(T) {
       const y = k.q.position.y; await this.tween(how === 'close' ? 260 : 380, (q, t) => { k.q.position.y = y + Math.sin(t * Math.PI) * 0.12; k.q.rotation.x = -0.42 - Math.sin(t * Math.PI) * 0.1; });
     }
     // The big screen: 12 dots in a row, 8 rows. A ring waits for its light
-    bigScreen(l, X, Z) {
-      const P = 0.25, [cols, rows] = Pascal.SCREEN, pad = 0.3, W = cols * P + pad + 0.12, H = rows * P + pad + 0.12, q = new T.Group(); q.position.set(X + W / 2, 0.16 + H / 2, Z); q.rotation.set(-0.05, 0, 0); this.world.add(q);
-      solid(box(W + 0.16, H + 0.16, 0.14, 0.08), COLORS.frame, { at: [0, 0, -0.08], to: q }); for (const s of [-1, 1]) solid(box(0.16, 0.2, 0.5, 0.03), COLORS.frame, { at: [s * W * 0.36, -H / 2 - 0.16, 0], to: q });
+    bigScreen(l, X, Z, big = 1, high = 0) { // high: it stands on legs behind a desk, so that nothing hides it
+      const P = 0.25, [cols, rows] = Pascal.SCREEN, pad = 0.3, W = cols * P + pad + 0.12, H = rows * P + pad + 0.12, q = new T.Group(); q.position.set(X + W * big / 2, high + 0.16 + H * big / 2, Z); q.scale.setScalar(big); q.rotation.set(-0.05, 0, 0); this.world.add(q);
+      solid(box(W + 0.16, H + 0.16, 0.14, 0.08), COLORS.frame, { at: [0, 0, -0.08], to: q }); for (const s of [-1, 1]) solid(box(0.16, 0.2, 0.5, 0.03), COLORS.frame, { at: [s * W * 0.36, -H / 2 - 0.16 - high / big, 0], to: q });
+      if (high) for (const s of [-1, 1]) solid(new T.CylinderGeometry(0.05, 0.05, high / big + 0.1, 14), COLORS.steel, { at: [s * W * 0.36, -H / 2 - 0.1 - high / big / 2, -0.08], to: q });
       const S = 1100 / W, map = words((c, w, h) => {
         c.fillStyle = COLORS.dark; c.fillRect(0, 0, w, h); c.font = '800 50px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const want = l.picture ? dotsOf(l.picture) : new Map();
         for (let x = 1; x <= cols; x++) { c.fillStyle = '#c9d4ff'; c.fillText(x, (pad + (x - 0.5) * P) * S, pad * 0.52 * S); for (let y = 1; y <= rows; y++) { if (x === 1) { c.fillStyle = '#c9d4ff'; c.fillText(y, pad * 0.5 * S, (pad + (y - 0.5) * P) * S + 3); } const ink = want.get(`${x},${y}`); c.beginPath(); c.arc((pad + (x - 0.5) * P) * S, (pad + (y - 0.5) * P) * S, P * 0.36 * S, 0, 7); c.fillStyle = '#273070'; c.fill(); if (ink) { c.lineWidth = 9; c.strokeStyle = Pascal.COLORS[ink]; c.stroke(); } } }
       }, 1100, Math.round(H * S)); const face = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map })); face.position.z = 0.002; q.add(face);
       l.kit.screen = { q, dots: new Map(), at: (x, y) => [-W / 2 + pad + (x - 0.5) * P, H / 2 - pad - (y - 0.5) * P, 0.02], r: P * 0.4 }; l.eye = { az: 0.1, el: 0.12 };
-      for (const [a, b] of [[X - 0.1, 0.1], [X + W + 0.1, H + 0.3]]) l.box.expandByPoint(new T.Vector3(a, b, Z));
+      for (const [a, b] of [[X - 0.1, 0.1], [X + W * big + 0.1, high + H * big + 0.3]]) l.box.expandByPoint(new T.Vector3(a, b, Z));
     }
+    async clear() { const k = this.here?.kit.screen; if (!k) return; k.before = new Map(); for (const [id, m] of k.dots) if (m.visible) { k.before.set(id, m.material); m.visible = false; } }
     async dot({ x, y, c }) {
       const k = this.here?.kit.screen; if (!k) { await this.wait(40); return; } const id = `${x},${y}`, ink = Pascal.COLORS[c]; let m = k.dots.get(id);
-      if (!ink) { if (m) m.visible = false; } else { if (!m) { m = new T.Mesh(once('dot', () => new T.SphereGeometry(1, 20, 12)), flat(ink)); m.position.set(...k.at(x, y)); k.q.add(m); k.dots.set(id, m); } m.material = flat(ink); m.visible = true; this.tween(260, (e, q) => { const s = k.r * boing(q); m.scale.set(s, s, s * 0.45); }); }
-      this.robot.look = 0.9; this.sound('dot', x + y); await this.wait(k.dots.size > 14 ? 34 : 170);
+      if (!ink) { if (m) m.visible = false; } else { if (!m) { m = new T.Mesh(once('dot', () => new T.SphereGeometry(1, 20, 12)), flat(ink)); m.position.set(...k.at(x, y)); k.q.add(m); k.dots.set(id, m); } const same = m.visible ? m.material === flat(ink) : k.before?.get(id) === flat(ink); m.material = flat(ink); m.visible = true; const grow = q => { const s = k.r * boing(q); m.scale.set(s, s, s * 0.45); }; if (same && this.here.quick) grow(1); else this.tween(260, (e, q) => grow(q)); }
+      this.robot.look = 0.9; if (this.calmly(90)) this.sound('dot', x + y); await this.pace(k.dots.size <= 14);
     }
-    async pen(c) { const p = this.robot.root.position; this.robot.kick(1.1); this.sound('pen'); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); await this.wait(230); }
+    async pen(c) {
+      const p = this.robot.root.position, k = this.here.kit; if (this.here.desk) { if (k.pen === c) return; k.pen = c; if (!this.here.screen) return; if (this.calmly(500)) { this.sound('pen'); this.robot.kick(0.8); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); } return; }
+      this.robot.kick(1.1); this.sound('pen'); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); await this.wait(230);
+    }
     // The open window and the round start place
     window(l, X, Z) {
       const g = this.world, z = Z - 1.9, W = 4.4, H = 3, y = 0.42 + H / 2, wx = X - 0.9; solid(new T.CylinderGeometry(0.4, 0.43, 0.07, 36), '#ffffff', { at: [X, 0.075, Z], to: g }); solid(new T.TorusGeometry(0.29, 0.035, 8, 40).rotateX(Math.PI / 2), COLORS.red, { at: [X, 0.11, Z], fat: 0, shadow: false, to: g });
@@ -495,8 +559,9 @@ function makeStage3D(T) {
     // ----- camera -----
     frameOn(what, at = 0, now = false) {
       this.framing = [what, at]; const b = new T.Box3();
-      if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
-      const v = this.view, close = what === 'robot' || what === 'home', eye = !close && this.levels[at]?.eye, el = what === 'home' ? 0.33 : close ? 0.2 : eye ? eye.el : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : eye ? eye.az : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
+      const desk = what === 'build' && this.levels[at]; // all squares from above
+      if (desk) b.set(new T.Vector3(desk.offset.x - 0.55, 0, desk.offset.z - 0.75), new T.Vector3(desk.offset.x + desk.w - 0.45, 0.1, desk.offset.z + desk.map.length - 0.45)); else if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
+      const v = this.view, close = what === 'robot' || what === 'home', eye = desk ? { az: 0, el: 1.16 } : !close && this.levels[at]?.eye, el = what === 'home' ? 0.33 : close ? 0.2 : eye ? eye.el : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : eye ? eye.az : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * (desk ? 0.98 : what === 'level' && this.levels[at].desk ? 0.95 : 0.9), th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
       const f = new T.Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)), r = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), u = new T.Vector3().crossVectors(r, f);
       let d = 2.4; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new T.Vector3(x, y, z).sub(c), z1 = q.dot(f); d = Math.max(d, Math.abs(q.dot(r)) / th - z1, Math.abs(q.dot(u)) / tv - z1); }
       this.want = { dist: d, target: c, el, az }; if (now) { v.dist = d; v.target.copy(c); v.cel = el; v.caz = az; }
@@ -510,9 +575,9 @@ function makeStage3D(T) {
     moveTo(x, z) { const p = this.robot.root.position; p.x = x; p.z = z; this.dust(); }
     clearMarks() { for (const m of [...this.marks.children]) this.marks.remove(m); for (const g of this.gates) g.arm.rotation.x = 0; }
     mark(n, x, z) {
-      if (this.noMarks) return;
+      if (this.noMarks) return; const old = this.marks.children.find(m => m.userData.at === `${x},${z}`); if (old) this.marks.remove(old); // one number on a square
       const map = once('mark' + n, () => words((c, W, H) => { c.fillStyle = '#1d2558'; c.font = '800 150px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, W / 2, H * 0.7); }));
-      const m = new T.Mesh(new T.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(x + 0.25, 0.06, z + 0.26); this.marks.add(m);
+      const m = new T.Mesh(new T.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(x + 0.25, 0.062, z + 0.26); m.userData.at = `${x},${z}`; this.marks.add(m);
       this.tween(420, (e, k) => m.scale.setScalar(Math.max(0.01, boing(k))));
     }
 
@@ -594,7 +659,7 @@ function makeStage3D(T) {
       k.hot = 0.9; r.look = 0.9; const m = this.sign(word, 0.42), w = m.scale.x / m.scale.y, a = new T.Vector3(k.x, k.y, k.z), b = new T.Vector3(p.x + 0.2, 1.75, p.z); this.s.add(m);
       await this.tween(760, (e, q) => { m.position.lerpVectors(a, b, e); m.position.y += Math.sin(q * Math.PI) * 0.4; const h = 0.42 * Math.min(1, q * 6, (1 - q) * 5 + 0.05); m.scale.set(h * w, h, 1); if (q === 1) this.s.remove(m); }); if (era !== this.era) return; r.look = 0; r.kick(1.4); await this.wait(80);
     }
-    async stand(sec) { const r = this.robot, era = this.era; for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); r.look = k % 2 ? -0.9 : 0.9; await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } r.look = 0; }
+    async stand(sec) { const r = this.robot, era = this.era; if (this.here.desk && sec < 1) return this.wait(sec * 760); for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); r.look = k % 2 ? -0.9 : 0.9; await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } r.look = 0; }
     async grab(a) {
       const r = this.robot, p = r.root.position, era = this.era, q = a.grab && this.here.kit.pins.get(`${a.x + this.offset.x},${a.z + this.offset.z}`); r.kick(-1.8);
       if (!q) { this.sound('empty'); r.look = 0.8; await this.wait(170); r.look = -0.8; await this.wait(170); r.look = 0; return; }

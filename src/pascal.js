@@ -22,14 +22,14 @@ const Pascal = (() => {
   const TYPE_SLIPS = { int: 'integer', number: 'integer', num: 'integer', str: 'string', word: 'string', float: 'real', bool: 'boolean' };
   const NAMES = { integer: 'a number', real: 'a number with a dot', string: 'words', char: 'words', boolean: 'a yes-or-no answer', array: 'a list', record: 'a box with drawers', text: 'a file', class: 'an object', nil: 'nothing' };
   // robot commands: name -> what stands in the brackets: n is a number, s is a word
-  const ROBOT = { go: 'n', turnleft: '', turnright: '', grab: '', press: '', wait: 'n', pixel: 'nn', color: 's', fly: '' };
+  const ROBOT = { go: 'n', turnleft: '', turnright: '', grab: '', press: '', wait: 'n', pixel: 'nn', color: 's', clrscr: '', fly: '' };
   // what the robot can see and hear: name -> the kind of answer
-  const SENSES = { light: 'string', arrow: 'string', signal: 'string', look: 'string', cango: 'boolean', readkey: 'char' };
+  const SENSES = { light: 'string', arrow: 'string', signal: 'string', look: 'string', cango: 'boolean', readkey: 'char', keypressed: 'boolean' };
   const COLORS = { red: '#ee4650', orange: '#ff8a2a', yellow: '#ffd23a', green: '#42c26b', blue: '#2f9df4', purple: '#9b6bf0', pink: '#ff8fb8', white: '#ffffff', brown: '#a8673a', grey: '#9aa3c7', gray: '#9aa3c7', black: '' };
   const SCREEN = [12, 8]; // dots in a row, rows
-  const SPELL = { turnleft: 'turnLeft', turnright: 'turnRight', cango: 'canGo', readkey: 'readKey' };
+  const SPELL = { turnleft: 'turnLeft', turnright: 'turnRight', cango: 'canGo', readkey: 'readKey', keypressed: 'keyPressed', clrscr: 'clrScr' };
   // words children try first -> what they need
-  const ALIAS = { left: 'turnLeft', right: 'turnRight', turn: 'turnLeft or turnRight', forward: 'go', move: 'go', drive: 'go', walk: 'go', run: 'go', step: 'go', say: 'writeln', print: 'writeln', println: 'writeln', talk: 'writeln', ask: 'readln', input: 'readln', listen: 'readln', take: 'grab', pick: 'grab', get: 'grab', push: 'press', click: 'press', dot: 'pixel', point: 'pixel', colour: 'color', sleep: 'wait', pause: 'wait', jump: 'fly' };
+  const ALIAS = { left: 'turnLeft', right: 'turnRight', turn: 'turnLeft or turnRight', forward: 'go', move: 'go', drive: 'go', walk: 'go', run: 'go', step: 'go', say: 'writeln', print: 'writeln', println: 'writeln', talk: 'writeln', ask: 'readln', input: 'readln', listen: 'readln', take: 'grab', pick: 'grab', get: 'grab', push: 'press', click: 'press', dot: 'pixel', point: 'pixel', colour: 'color', sleep: 'wait', pause: 'wait', jump: 'fly', cls: 'clrscr', clear: 'clrscr', clearscreen: 'clrscr' };
   const MAXINT = 2147483647;
 
   // ---------- "did you mean..." ----------
@@ -799,7 +799,7 @@ const Pascal = (() => {
       if (s && s.kind === 'method') { const e = callMethod(t, s.m, self(s)); if (s.m.fn.result) throw noBox(t.raw); return e; }
       if (s && s.kind === 'func') { callUser(t, s); throw noBox(t.raw); }
       if (s && s.kind === 'type') { build(t, s.t); throw err(t, `Put the new object into a box, like this: pal := ${s.t.name}.Create;`); }
-      if (t.v in SENSES) throw err(t, `${SPELL[t.v] || t.v} gives an answer. Ask about it, like this: ${{ light: "if light = 'red' then", arrow: "if arrow = 'left' then", signal: 's := signal;', look: 'thing := look;', cango: 'if canGo then', readkey: 'k := readKey;' }[t.v]}`);
+      if (t.v in SENSES) throw err(t, `${SPELL[t.v] || t.v} gives an answer. Ask about it, like this: ${{ light: "if light = 'red' then", arrow: "if arrow = 'left' then", signal: 's := signal;', look: 'thing := look;', cango: 'if canGo then', readkey: 'k := readKey;', keypressed: 'if keyPressed then' }[t.v]}`);
       if (t.v in ROBOT) return robotMove(t);
       if (PROCS.includes(t.v)) return builtinProc(t);
       if (FUNCS.includes(t.v)) throw err(t, `${t.raw} gives an answer, but there is no box for it. Write, for example: x := ${t.raw}${t.v === 'random' ? '(6)' : '(...)'};`);

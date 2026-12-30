@@ -4,7 +4,7 @@ const boing = k => k === 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * 9.4); //
 
 class StageBase {
   constructor() {
-    this.el = document.createElement('div'); this.el.className = 'stage-in';
+    this.el = document.createElement('div'); this.el.className = 'stage-in'; this.el.stage = this; // the tests look for it here
     this.bubble = document.createElement('div'); this.bubble.className = 'say'; this.bubble.hidden = true; this.bubble.setAttribute('aria-live', 'polite');
     this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.streak = 0; this.phrase = 0; this.chat = 0; this.rest = 0; this.pad = 0;
     this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,11 +28,39 @@ class StageBase {
   // Jump to the end of everything that is moving. A long move that was waiting sees a new era and stops
   settle() { this.era++; this.quiet = true; for (const m of this.moves.splice(0)) { m.fn(m.ease(1), 1); m.done(); } this.quiet = false; Sound.motor(0); }
   sound(name, ...a) { if (!this.quiet) Sound.play(name, ...a); }
+  // Building a desk of the sandbox: while there is a hand, the finger puts things on the squares and does not turn the desk.
+  // hand: { holds(letter): can the finger take this thing?, down(square), move(square), up() }
+  grip(el) {
+    let on = null; const near = p => p && this.square(Math.round(p.x), Math.round(p.z));
+    el.addEventListener('pointerdown', e => {
+      if (!this.hand || e.button > 0) return; el.setPointerCapture(e.pointerId); const c = this.taken(e.clientX, e.clientY) || near(on = this.groundAt(e.clientX, e.clientY)); on = on || c; this.point(c); this.hand.down(c);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!this.hand) return; const p = this.groundAt(e.clientX, e.clientY); if (!on || !p) { this.point(on || e.pointerType === 'touch' ? null : this.taken(e.clientX, e.clientY) || near(p)); return; }
+      const n = Math.ceil(Math.hypot(p.x - on.x, p.z - on.z) * 8), a = on; for (let i = 1; i <= n; i++) { const c = near({ x: a.x + (p.x - a.x) * i / n, z: a.z + (p.z - a.z) * i / n }); if (c) this.hand.move(c); } // a quick finger jumps over squares
+      on = p; this.point(near(p));
+    });
+    const off = e => { if (!this.hand) return; if (on) this.hand.up(); on = null; if (e.pointerType === 'touch') this.point(null); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', () => { if (this.hand && !on) this.point(null); });
+  }
+  square(x, z) { const l = this.here; return z >= 0 && z < l.map.length && x >= 0 && x < l.w ? { x, z } : null; }
+  // A high thing covers the square behind it. If the finger touches its picture, the finger means the thing
+  taken(X, Y) {
+    for (let h = 1.45; h > 0.05; h -= 0.1) { const p = this.groundAt(X, Y, h), q = p && this.square(Math.round(p.x), Math.round(p.z)), c = q && this.here.map[q.z][q.x]; if (c && (this.high[c] || 0) >= h && Math.hypot(p.x - q.x, p.z - q.z) < 0.42 && this.hand.holds(c)) return q; }
+    return null;
+  }
+  // The child has changed the desk: only the new squares are drawn again
+  change(map, dir) {
+    const l = this.here, old = l.map, turned = l.dirIndex !== DIRS[dir]; l.map = map; l.dirIndex = DIRS[dir];
+    const all = []; map.forEach((r, z) => [...r].forEach((c, x) => { if (c !== old[z][x]) all.push({ x, z, c }); if (c === 'S') l.start = { x, z }; }));
+    this.redraw(l, all); if (turned || all.some(q => q.c === 'S')) { this.put(l.start.x, l.start.z, l.dirIndex); this.nudge(); }
+  }
+
   // Shows what World.act answered. The robot does one thing after another
   show(a) {
     if (a.turn) { this.streak = 0; this.seen = null; return this.turn(a); }
     if (a.path) { this.seen = null; return this.go(a); }
     if (a.dot) return this.dot(a.dot);
+    if (a.clear) return this.clear();
     if (a.pen) return this.pen(a.pen);
     if (a.wait !== undefined) return this.stand(a.wait);
     if (a.grab !== undefined) return this.grab(a);
@@ -40,6 +68,14 @@ class StageBase {
     if (a.fly) return this.fly();
     return this.wait(1);
   }
+
+  // How long a dot of the big screen takes. In the sandbox a long picture gets faster and faster
+  pace(few) {
+    const l = this.here, n = ++l.kit.drawn; if (!l.desk) return this.wait(few ? 170 : 34);
+    if (l.quick ? n % 24 === 0 : n < 24 || n % (n < 120 ? 1 : n < 400 ? 4 : 12) === 0) return this.wait(l.quick || n >= 24 ? 1 : 45);
+  }
+  // In a quick program too many sounds one after another are only noise. True: now it is time for one
+  calmly(gap) { const t = performance.now(); if (this.here.desk && t - (this.heard || 0) < gap) return false; this.heard = t; return true; }
 
   // One smooth drive of d squares: speeds up, rolls and, if nothing is in the way, slows down
   async drive(d, brake, move, step) {
@@ -81,8 +117,8 @@ class StageBase {
     for (const l of this.levels) {
       const find = q => { for (let z = 0; z < l.map.length; z++) { const x = l.map[z].search(q); if (x >= 0) return { x, z }; } };
       l.start = find(/S/); l.w = Math.max(...l.map.map(r => r.length)); l.end = find(/[EF]/) || { x: l.map[l.start.z].length - 1, z: l.start.z }; l.dirIndex = DIRS[l.dir || 'E'];
-      l.kit = { pins: new Map(), lamps: new Map(), things: new Map(), pages: {}, page: null }; // what stands there and can move
-      l.offset = prev ? { x: prev.offset.x + prev.end.x + 2 - l.start.x, z: prev.offset.z + prev.end.z - l.start.z } : { x: 0, z: 0 };
+      l.kit = { pins: new Map(), lamps: new Map(), things: new Map(), lights: new Map(), pages: {}, page: null, drawn: 0 }; // what stands there and can move
+      l.offset = prev ? { x: prev.offset.x + prev.end.x + 2 - l.start.x, z: prev.offset.z + prev.end.z - l.start.z } : l.from || { x: 0, z: 0 };
       prev = l;
     }
   }

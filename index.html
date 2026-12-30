@@ -144,6 +144,23 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 </style>
 
 <style>
+/* The sandbox: tools to build a desk, the dictionary, all desks */
+.tools{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;max-height:560px}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;padding:5px 3px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);touch-action:manipulation}
+.tools svg{flex:0 1 92px;min-height:0;max-width:100%}.tools b{font:800 17px/20px var(--head);white-space:nowrap}.tools [aria-checked=true]{background:var(--hover);border-color:var(--ol);box-shadow:inset 0 0 0 4px var(--mark)}
+.about{flex:none;min-height:50px;max-width:none}.about b{font-family:var(--head);font-weight:800}
+.building .knobs,.building .log{display:none}.building .stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.building .stage{cursor:crosshair}.building .stage canvas{cursor:crosshair!important}
+.words{grid-column:2;grid-row:1;position:relative;z-index:4;overflow:auto;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper);padding:14px 20px 16px;display:grid;gap:8px;align-content:start}
+.words .shut{position:sticky;justify-self:end;margin-bottom:-46px;top:0;background:var(--paper);border-radius:12px;z-index:1}
+.words summary{font:800 19px/26px var(--head);padding:6px 0;cursor:pointer;color:var(--ink)}.words details+details{border-top:2px solid var(--grid)}
+.words dl{margin:0 0 8px;display:grid;gap:9px}.words dl>div{display:grid;grid-template-columns:minmax(150px,5fr) 7fr;gap:4px 14px;align-items:baseline}.words dt{font:700 15px/20px var(--code);font-variant-ligatures:none;overflow-wrap:anywhere}.words dd{margin:0;font-size:16px;line-height:21px;color:var(--soft)}
+.over>.wide{max-width:780px;padding:16px 18px 18px}
+.desks{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px 12px}
+.desks li{display:grid;gap:0;align-content:start}.desks .open{display:grid;gap:4px;justify-items:center;padding:8px 6px 6px;border:3px solid var(--pen);border-radius:var(--round);background:var(--paper)}.desks .open svg{width:100%;height:auto}.desks .open b{font:800 16px/20px var(--head);max-width:100%;overflow:hidden;text-overflow:ellipsis}.desks .on .open{background:var(--mark);border-color:var(--ol)}.desks li>div{display:flex;justify-content:space-between;padding:0 4px}.desks .quiet{min-height:38px;font-size:15px}.new .open{border-style:dashed}
+g.fresh{animation:fresh .3s ease-out}@keyframes fresh{0%{scale:.5}70%{scale:1.12}100%{scale:1}}
+</style>
+
+<style>
 /* A narrow window: the robot is above, the rest is below */
 @media (max-width:859px) and (min-height:521px),(max-width:639px){
 #app{gap:8px;padding:6px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -162,6 +179,11 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 .party .work{display:none}.party .lesson{grid-template-rows:minmax(0,1fr)!important}
 .typing .lesson .stage{border:0;border-radius:0;background:none;overflow:visible}.typing .lesson .stage>:not(.notes){display:none}.typing .lesson .notes{position:static;max-height:none}
 }
+/* The sandbox in a narrow window */
+@media (max-width:859px) and (min-height:521px),(max-width:639px){
+.tools{flex:none;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.tools button{height:58px;padding:3px 1px;border-width:2.5px}.building .acts .line{white-space:nowrap;font-size:15px;padding-inline:9px}.desks{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}.fresh>.btn{flex:1 1 38%!important}.tools b{font-size:13px;line-height:15px}.about{min-height:42px;font-size:16px;line-height:21px}
+.words{grid-column:1;grid-row:1/-1}.sandbox .work{grid-column:1}.typing .words{display:none}.words dl>div{grid-template-columns:none}
+}
 /* A phone or a small tablet: the lessons of a stop open over the road */
 @media (max-width:859px) and (max-height:819px){
 .home .ch{position:absolute;left:0;right:0;bottom:0;max-height:100%;z-index:5;box-shadow:0 0 0 100vmax rgba(29,37,88,.45)}.home .ch .shut{display:grid}.home:not(.picked) .ch{display:none}
@@ -171,7 +193,7 @@ button,.btn{font:600 17px/1.2 "Golos Text",system-ui,sans-serif;color:inherit;cu
 @media (min-width:860px) and (min-height:800px){.ch li>*{min-height:46px;font-size:18px}.ch .tx{padding:4px 18px 12px}.map .part{max-height:84px}}
 /* A low window */
 @media (max-height:640px){.btn{min-height:46px;font-size:18px}.btn.line{min-height:42px}.side{gap:11px}.go{gap:8px 10px}.ch{padding-top:7px}.ch .tx{padding-bottom:6px;line-height:21px}.ch .about{display:none}.ch li>*{min-height:34px;padding-block:3px}}
-@media (max-height:520px){#app{gap:6px;padding-top:4px}.bar{min-height:38px}.bar h1{font-size:21px;line-height:28px}.tabs li>*{min-height:34px;font-size:15px}.hello{display:none}.work{gap:6px}.ed{min-height:calc(var(--row)*2 + 22px)}.acts{padding-bottom:3px}.task{padding-block:3px 4px;line-height:21px}.btn{min-height:42px}.btn.line{min-height:38px}.page{font-size:16px;line-height:23px;gap:8px;padding-block:10px}}
+@media (max-height:520px){.tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.tools b{font-size:13px;line-height:15px}.about{min-height:0;font-size:15px;line-height:19px}#app{gap:6px;padding-top:4px}.bar{min-height:38px}.bar h1{font-size:21px;line-height:28px}.tabs li>*{min-height:34px;font-size:15px}.hello{display:none}.work{gap:6px}.ed{min-height:calc(var(--row)*2 + 22px)}.acts{padding-bottom:3px}.task{padding-block:3px 4px;line-height:21px}.btn{min-height:42px}.btn.line{min-height:38px}.page{font-size:16px;line-height:23px;gap:8px;padding-block:10px}}
 </style>
 
 <main id="app"></main>
@@ -202,14 +224,14 @@ const Pascal = (() => {
   const TYPE_SLIPS = { int: 'integer', number: 'integer', num: 'integer', str: 'string', word: 'string', float: 'real', bool: 'boolean' };
   const NAMES = { integer: 'a number', real: 'a number with a dot', string: 'words', char: 'words', boolean: 'a yes-or-no answer', array: 'a list', record: 'a box with drawers', text: 'a file', class: 'an object', nil: 'nothing' };
   // robot commands: name -> what stands in the brackets: n is a number, s is a word
-  const ROBOT = { go: 'n', turnleft: '', turnright: '', grab: '', press: '', wait: 'n', pixel: 'nn', color: 's', fly: '' };
+  const ROBOT = { go: 'n', turnleft: '', turnright: '', grab: '', press: '', wait: 'n', pixel: 'nn', color: 's', clrscr: '', fly: '' };
   // what the robot can see and hear: name -> the kind of answer
-  const SENSES = { light: 'string', arrow: 'string', signal: 'string', look: 'string', cango: 'boolean', readkey: 'char' };
+  const SENSES = { light: 'string', arrow: 'string', signal: 'string', look: 'string', cango: 'boolean', readkey: 'char', keypressed: 'boolean' };
   const COLORS = { red: '#ee4650', orange: '#ff8a2a', yellow: '#ffd23a', green: '#42c26b', blue: '#2f9df4', purple: '#9b6bf0', pink: '#ff8fb8', white: '#ffffff', brown: '#a8673a', grey: '#9aa3c7', gray: '#9aa3c7', black: '' };
   const SCREEN = [12, 8]; // dots in a row, rows
-  const SPELL = { turnleft: 'turnLeft', turnright: 'turnRight', cango: 'canGo', readkey: 'readKey' };
+  const SPELL = { turnleft: 'turnLeft', turnright: 'turnRight', cango: 'canGo', readkey: 'readKey', keypressed: 'keyPressed', clrscr: 'clrScr' };
   // words children try first -> what they need
-  const ALIAS = { left: 'turnLeft', right: 'turnRight', turn: 'turnLeft or turnRight', forward: 'go', move: 'go', drive: 'go', walk: 'go', run: 'go', step: 'go', say: 'writeln', print: 'writeln', println: 'writeln', talk: 'writeln', ask: 'readln', input: 'readln', listen: 'readln', take: 'grab', pick: 'grab', get: 'grab', push: 'press', click: 'press', dot: 'pixel', point: 'pixel', colour: 'color', sleep: 'wait', pause: 'wait', jump: 'fly' };
+  const ALIAS = { left: 'turnLeft', right: 'turnRight', turn: 'turnLeft or turnRight', forward: 'go', move: 'go', drive: 'go', walk: 'go', run: 'go', step: 'go', say: 'writeln', print: 'writeln', println: 'writeln', talk: 'writeln', ask: 'readln', input: 'readln', listen: 'readln', take: 'grab', pick: 'grab', get: 'grab', push: 'press', click: 'press', dot: 'pixel', point: 'pixel', colour: 'color', sleep: 'wait', pause: 'wait', jump: 'fly', cls: 'clrscr', clear: 'clrscr', clearscreen: 'clrscr' };
   const MAXINT = 2147483647;
 
   // ---------- "did you mean..." ----------
@@ -979,7 +1001,7 @@ const Pascal = (() => {
       if (s && s.kind === 'method') { const e = callMethod(t, s.m, self(s)); if (s.m.fn.result) throw noBox(t.raw); return e; }
       if (s && s.kind === 'func') { callUser(t, s); throw noBox(t.raw); }
       if (s && s.kind === 'type') { build(t, s.t); throw err(t, `Put the new object into a box, like this: pal := ${s.t.name}.Create;`); }
-      if (t.v in SENSES) throw err(t, `${SPELL[t.v] || t.v} gives an answer. Ask about it, like this: ${{ light: "if light = 'red' then", arrow: "if arrow = 'left' then", signal: 's := signal;', look: 'thing := look;', cango: 'if canGo then', readkey: 'k := readKey;' }[t.v]}`);
+      if (t.v in SENSES) throw err(t, `${SPELL[t.v] || t.v} gives an answer. Ask about it, like this: ${{ light: "if light = 'red' then", arrow: "if arrow = 'left' then", signal: 's := signal;', look: 'thing := look;', cango: 'if canGo then', readkey: 'k := readKey;', keypressed: 'if keyPressed then' }[t.v]}`);
       if (t.v in ROBOT) return robotMove(t);
       if (PROCS.includes(t.v)) return builtinProc(t);
       if (FUNCS.includes(t.v)) throw err(t, `${t.raw} gives an answer, but there is no box for it. Write, for example: x := ${t.raw}${t.v === 'random' ? '(6)' : '(...)'};`);
@@ -1318,10 +1340,12 @@ const Pascal = (() => {
 <script>
 // ===== The desk: a small map the robot drives on =====
 // Map letters, roads: S start, F flag, E way out, . road, = ruler bridge, G gate, L traffic light, A arrow sign, o a pin to grab, p road with a pin next to it
-// In the way: # eraser, X toy brick. Beside the road: l lamp, t a thing to look at. Space = no road (next to a bridge it is ink)
-// A level can also have: lights (a color for every second, the last one stays), arrow, signal (words of the radio tower), secret (opens the gate),
-// things (names for the letters t), files, screen, picture (what must shine on the screen), units (toolboxes)
+// In the way: # eraser, X toy brick, ~ ink. Beside the road: l lamp, t a thing to look at. Space = no road (next to a bridge it is ink)
+// Only in the sandbox: < and > squares with an arrow, 1 to 6 things by their number
+// A level can also have: lights (a color for every second, the last one stays; round: they begin again), arrow, signal (words of the radio tower),
+// secret (opens the gate), things (names for the letters t), files, screen, picture (what must shine on the screen), units (toolboxes)
 const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1], DIRS = { E: 0, S: 1, W: 2, N: 3 };
+const THINGS = ['flower', 'dice', 'leaf', 'coin', 'candy', 'button'];
 
 class World {
   constructor(level) {
@@ -1334,14 +1358,14 @@ class World {
   reset() {
     Object.assign(this, { x: this.start.x, z: this.start.z, dir: DIRS[this.level.dir || 'E'], out: '', heard: [], keys: [], log: [], stop: null, steps: 0, clock: 0, sent: 0, pen: 'yellow', dots: new Map(), flew: null, unit: null });
     this.pins = new Set(); this.lamps = new Map(); this.things = new Map(); this.files = { ...this.level.files };
-    this.each((c, x, z) => { const k = `${x},${z}`; if (c === 'o') this.pins.add(k); if (c === 'l') this.lamps.set(k, false); if (c === 't') this.things.set(k, (this.level.things || [])[this.things.size] || 'stone'); });
+    this.each((c, x, z) => { const k = `${x},${z}`; if (c === 'o') this.pins.add(k); if (c === 'l') this.lamps.set(k, false); if (c === 't') this.things.set(k, (this.level.things || [])[this.things.size] || 'stone'); if (THINGS[c - 1]) this.things.set(k, THINGS[c - 1]); });
   }
   tile(x, z) { return (this.rows[z] || '')[x] || ' '; }
   get atGoal() { return !this.goal || (this.x === this.goal.x && this.z === this.goal.z); }
   get lines() { return this.out.split('\n').map(s => s.trimEnd()).filter(s => s.trim()); }
   get dark() { return [...this.lamps.values()].filter(on => !on).length; }
   // The traffic light changes with time: wait(1) is one second, and every look takes a moment too
-  get light() { const l = this.level.lights || ['green']; return l[Math.min(Math.floor(this.clock), l.length - 1)]; }
+  get light() { const l = this.level.lights || ['green'], n = Math.floor(this.clock); return l[this.level.round ? n % l.length : Math.min(n, l.length - 1)]; }
   hear(text) { this.heard.push(text); }
   // The gate opens for a secret message, or when the robot has said everything he was told
   get open() {
@@ -1352,17 +1376,17 @@ class World {
   // Why he cannot drive to this square; null: he can
   wall(x, z) {
     const c = this.tile(x, z);
-    return ' lt'.includes(c) ? 'edge' : c === '#' ? 'eraser' : c === 'X' ? 'brick' : c === 'G' && !this.open ? 'gate' : c === 'L' && this.light === 'red' ? 'red' : null;
+    return ' lt123456'.includes(c) ? 'edge' : c === '#' ? 'eraser' : c === 'X' ? 'brick' : c === '~' ? 'ink' : c === 'G' && !this.open ? 'gate' : c === 'L' && this.light === 'red' ? 'red' : null;
   }
   // What the robot sees or hears when the program asks
   sense(name) {
-    if (name === 'light') { const v = this.light; this.clock += 0.25; return v; }
-    if (name === 'arrow') return this.level.arrow || 'none';
+    if (name === 'light') { const v = this.light; this.clock += 0.25; if (this.level.round && v === 'green' && this.light !== v) this.clock -= 0.25; return v; } // green that he has seen stays green until he waits
+    if (name === 'arrow') return { '<': 'left', '>': 'right' }[this.tile(this.x, this.z)] || this.level.arrow || 'none';
     if (name === 'signal') return (this.level.signal || [])[this.sent++] || '';
     if (name === 'cango') { const w = this.wall(this.x + DX[this.dir], this.z + DZ[this.dir]); return !w || w === 'red'; }
     const t = this.beside(); return t ? this.things.get(`${t.x},${t.z}`) : 'nothing'; // look
   }
-  beside() { for (const d of [0, 3, 1, 2]) { const k = (this.dir + d) % 4, x = this.x + DX[k], z = this.z + DZ[k]; if (this.tile(x, z) === 't') return { x, z }; } return null; }
+  beside() { for (const d of [0, 3, 1, 2]) { const k = (this.dir + d) % 4, x = this.x + DX[k], z = this.z + DZ[k]; if (this.things.has(`${x},${z}`)) return { x, z }; } return null; }
   // One robot event -> what happened, so that the stage can show it
   act(e) {
     if (e.out !== undefined) { this.out += e.out; if (e.out.trim()) this.log.push('say'); return { say: e.out }; }
@@ -1371,6 +1395,7 @@ class World {
     if (e.act === 'wait') { this.clock += Math.max(0, e.n); this.log.push('wait'); return { wait: Math.max(0, Math.min(10, e.n)) }; }
     if (e.act === 'color') { this.pen = e.c; return { pen: e.c }; }
     if (e.act === 'pixel') { this.dots.set(`${e.x},${e.y}`, this.pen); this.log.push('dot'); return { dot: { x: e.x, y: e.y, c: this.pen } }; }
+    if (e.act === 'clrscr') { this.dots.clear(); return { clear: true }; }
     if (e.act === 'fly') { this.flew = { said: this.lines.length }; this.log.push('fly'); return { fly: true }; }
     if (e.act === 'grab') { const k = `${this.x},${this.z}`, got = this.pins.delete(k); this.log.push('grab'); return { grab: got, x: this.x, z: this.z, left: this.pins.size }; }
     if (e.act === 'press') {
@@ -1381,7 +1406,7 @@ class World {
     for (let i = 0; i < e.n; i++) {
       const x = this.x + DX[this.dir], z = this.z + DZ[this.dir];
       // off a bridge there is ink, everywhere else the road just ends
-      if (this.tile(x, z) === ' ' && this.tile(this.x, this.z) === '=') { this.x = x; this.z = z; path.push({ x, z }); this.stop = 'ink'; break; }
+      if (this.tile(x, z) === '~' || (this.tile(x, z) === ' ' && this.tile(this.x, this.z) === '=')) { this.x = x; this.z = z; path.push({ x, z }); this.stop = 'ink'; break; }
       this.stop = this.wall(x, z); if (this.stop) break;
       this.x = x; this.z = z; this.steps++; path.push({ x, z, gate: this.tile(x, z) === 'G' });
     }
@@ -3603,6 +3628,119 @@ function judge(r, c) {
 const LANGUAGE = new Set('div mod + * - for while repeat until to downto if then else and or not case write length array record program const class create unit uses procedure function eof'.split(' '));
 </script>
 <script>
+// ===== The sandbox: the child builds a desk for the robot and writes any program =====
+// A desk: { m: seven rows of nine letters, d: where the robot looks, c: the program, s: 1 if the big screen always stands there }
+// world.js explains the letters.
+const DESK = [9, 7];
+// The tools: c is the letter, word is the Pascal that belongs to it
+const TOOLS = [
+  { id: 'robot', name: 'Robot', c: 'S', tip: 'Tap a square, and he stands there. Tap him, and he turns.' },
+  { id: 'road', name: 'Road', c: '.', word: 'go', tip: 'Draw a road. He drives only on it.' },
+  { id: 'flag', name: 'Flag', c: 'F', tip: 'The end of the road. Here he is happy.' },
+  { id: 'pin', name: 'Pin', c: 'o', word: 'grab', tip: 'It lies on the road. On this square he can `grab;` it.' },
+  { id: 'lamp', name: 'Lamp', c: 'l', word: 'press', tip: 'It stands beside the road. He turns to it, then `press;`' },
+  { id: 'light', name: 'Light', c: 'L', word: 'light', tip: "`light` is 'red' or 'green'. It changes while he waits." },
+  { id: 'arrow', name: 'Arrow', c: '<', word: 'arrow', tip: "On this square `arrow` is 'left' or 'right'. Tap again to change it." },
+  { id: 'thing', name: 'Thing', c: '1', word: 'look', tip: "Beside the road. `look` tells its name. Tap again for the next one." },
+  { id: 'eraser', name: 'Eraser', c: '#', word: 'canGo', tip: 'It is in his way: here `canGo` is false.' },
+  { id: 'brick', name: 'Brick', c: 'X', word: 'canGo', tip: 'Walls for a maze: here `canGo` is false.' },
+  { id: 'ink', name: 'Ink', c: '~', word: 'canGo', tip: 'He can fall in! Here `canGo` is false.' },
+  { id: 'away', name: 'Empty', c: ' ', tip: 'Tap or draw, and the squares are empty again.' },
+];
+
+// What a tap makes of a square: the same tool once more changes the thing or takes it away
+function afterTap(c, tool) {
+  if (tool === '<') return c === '<' ? '>' : c === '>' ? '.' : '<';
+  if (tool === '1') return THINGS[c - 1] ? (+c < THINGS.length ? String(+c + 1) : ' ') : '1';
+  return c !== tool ? tool : 'oFL#'.includes(c) ? '.' : ' ';
+}
+// What the child reads after the tap: the exact word for his program
+function wordHere(c) {
+  return THINGS[c - 1] ? `On the road beside it \`look\` is '${THINGS[c - 1]}'. Tap again for the next one.` : c === '<' || c === '>' ? `Here \`arrow\` is '${c === '<' ? 'left' : 'right'}'. Tap again to change it.` : '';
+}
+// The rows with one new square. There is only one robot, and he stays; there is only one flag
+function putOn(rows, x, z, c) {
+  if (rows[z][x] === c || rows[z][x] === 'S') return rows;
+  if (c === 'S' || c === 'F') rows = rows.map(r => r.replace(c, '.'));
+  return rows.map((r, i) => i === z ? r.slice(0, x) + c + r.slice(x + 1) : r);
+}
+// A desk from the memory of the browser may be broken: only a good one is used
+function goodDesk(k) {
+  return !!k && Array.isArray(k.m) && k.m.length === DESK[1] && k.m.every(r => typeof r === 'string' && r.length === DESK[0] && /^[ .SFoLl<>#X~1-6]+$/.test(r)) && k.m.join('').split('S').length === 2 && k.d in DIRS && typeof k.c === 'string';
+}
+
+// ---------- new desks ----------
+// Another maze every time: the way is dug from the first corner, the flag stands as far away as possible
+function newMaze(random = Math.random) {
+  const [W, H] = DESK, m = Array.from({ length: H }, () => Array(W).fill('X')), way = [[0, 0, 0]]; let far = way[0]; m[0][0] = 'S';
+  while (way.length) {
+    const [x, z, n] = way[way.length - 1], free = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([a, b]) => m[z + b] && m[z + b][x + a] === 'X');
+    if (!free.length) { way.pop(); continue; }
+    const [a, b] = free[Math.floor(random() * free.length)], q = [x + a, z + b, n + 1]; m[z + b / 2][x + a / 2] = m[z + b][x + a] = '.'; way.push(q); if (q[2] > far[2]) far = q;
+  }
+  m[far[1]][far[0]] = 'F'; return m.map(r => r.join(''));
+}
+const NEW_DESKS = [
+  { id: 'road', name: 'Road', make: () => ({ m: ['         ', '   l     ', ' S..o... ', '       . ', '      1. ', '       F ', '         '], d: 'E' }) },
+  { id: 'field', name: 'Field', make: () => ({ m: ['........F', '..o......', '......o..', '.........', '...o.....', '.......o.', 'S........'], d: 'E' }) },
+  { id: 'maze', name: 'Maze', make: random => { const m = newMaze(random); return { m, d: m[0][1] === 'X' ? 'S' : 'E' }; } },
+  { id: 'screen', name: 'Screen', make: () => ({ m: ['         ', '         ', '         ', '    S    ', '         ', '         ', '         '], d: 'S', s: 1 }) },
+  { id: 'empty', name: 'Empty', make: () => ({ m: ['         ', '         ', '         ', '    S    ', '         ', '         ', '         '], d: 'E' }) },
+];
+const deskName = (k, n) => (k.c.replace(/\{[^}]*\}|\/\/.*/g, ' ').match(/^\s*(?:program|unit)\s+([a-z_]\w*)/i) || [])[1] || `Desk ${n}`;
+
+// ---------- from a desk to a level ----------
+const WORDS_OF_THE_TOWER = 'sun moon star cat dog fish robot rocket pizza banana hello music snow rain green red blue ninja dragon banjo'.split(' ');
+const wordsIn = src => new Set(src.replace(/'[^'\n]*'?|\{[^}]*\}?|\/\/.*/g, ' ').toLowerCase().match(/[a-z_]\w*/g) || []);
+// What the program needs stands behind the desk: the big screen, the logbook, the radio tower
+function deskNeeds(k, src) { const w = wordsIn(src), any = (...n) => n.some(x => w.has(x)); return { screen: !!k.s || any('pixel', 'color', 'clrscr'), book: any('assign', 'assignfile'), signal: any('signal') }; }
+// src: the program with its toolboxes. whole: all squares, to build on them; otherwise only the part of the desk that is used
+function deskLevel(k, { src = '', files = {}, whole = false, random = Math.random } = {}) {
+  const [W, H] = DESK, need = whole ? {} : deskNeeds(k, src), used = []; k.m.forEach((r, z) => [...r].forEach((c, x) => { if (whole || c !== ' ') used.push([x, z]); }));
+  const xs = used.map(u => u[0]), zs = used.map(u => u[1]), x = Math.min(...xs), z = Math.min(...zs), from = { x, z }, map = k.m.slice(z, Math.max(...zs) + 1).map(r => r.slice(x, Math.max(...xs) + 1));
+  const l = { desk: true, map, dir: k.d, from, whole: { x: 0, z: 0, w: W, h: H }, maze: whole }, sec = Math.floor(random() * 6), first = (src.match(/assign(?:file)?\s*\([^,)]*,\s*'([^'\n]+)'/i) || [])[1];
+  if (whole) l.grid = true;
+  if (/L/.test(map.join(''))) { l.lights = Array.from({ length: 6 }, (_, i) => (i + sec) % 6 < 3 ? 'red' : 'green'); l.round = true; }
+  if (need.screen) l.screen = true;
+  l.quick = ['delay', 'wait', 'readkey', 'keypressed', 'clrscr'].some(x => wordsIn(src).has(x)); // a game or a cartoon: its dots do not take time
+  if (need.signal) l.signal = Array.from({ length: 3 + Math.floor(random() * 3) }, () => WORDS_OF_THE_TOWER[Math.floor(random() * WORDS_OF_THE_TOWER.length)]);
+  if (need.book) { l.book = 'road'; l.files = { ...files }; if (first) l.page = [first, files[first] || '']; } // the logbook is open at the file of this program
+  return l;
+}
+
+// ---------- the dictionary: the robot's words. The Pascal of every chapter comes from the warm-up cards ----------
+const ROBOT_WORDS = [
+  ['go(3);', 'Drive 3 steps.'], ['turnLeft;', 'Turn left.'], ['turnRight;', 'Turn right.'], ['grab;', 'Pick up the pin on his square.'], ['press;', 'Push the button of the lamp in front of him.'], ['wait(2);', 'Stand still for 2 seconds.'], ['delay(300);', 'A short wait. 1000 is one second.'], ['fly;', 'Fly up and come back.'],
+  ["light = 'red'", 'Is the light red? The other color is green.'], ["arrow = 'left'", 'Is there an arrow to the left on his square? The other one is right.'], ["look = 'coin'", 'Is there a coin beside him? Also flower, dice, leaf, candy and button.'], ['canGo', 'True if there is a road in front of him.'], ['s := signal;', 'The next word from the radio tower. After the last one the word is empty.'],
+  ["color('red');", 'Take a color: red, orange, yellow, green, blue, purple, pink, white, brown, grey. Black makes a dot dark.'], ['pixel(5, 3);', 'Light up dot 5 in row 3 of the big screen. It has 12 dots in a row and 8 rows.'], ['clrScr;', 'Make the whole screen dark.'],
+  ['k := readKey;', 'Wait for a key and put it into the box k: char.'], ['keyPressed', 'True if somebody has pressed a key. The program does not stop and wait.'],
+];
+
+// ---------- ideas: [chapter, what to do] ----------
+const IDEAS = [
+  [1, 'Draw a long road with corners. Can he drive to the flag without a mistake?'],
+  [1, 'Let him tell a joke: one line, a short drive, and then the end of the joke.'],
+  [2, 'He asks for your name and your favorite animal. Then he tells a story with both.'],
+  [3, 'A calculator: he asks for two numbers and says the sum.'],
+  [3, 'Two dice: he throws both and says each number and the sum.'],
+  [4, 'A quiz: he asks a question. Is the answer right? Then he drives one step.'],
+  [4, 'Put a traffic light on the road. He must never drive on red.'],
+  [5, 'Put pins on every square of a long road. Grab them all with one loop.'],
+  [5, 'Take the Field. Let him drive a square, and then a bigger one.'],
+  [6, 'Teach him a dance with your own command. He dances after every pin.'],
+  [6, 'Put lamps on both sides of the road and light them all.'],
+  [7, 'He asks for a word and says it back to front. Try your name!'],
+  [7, 'Put five jokes into an array. He says one of them by luck.'],
+  [8, 'He thinks of a number, and you guess it. Save your best game in a file.'],
+  [8, 'Put things beside the road. He writes their names into a file.'],
+  [9, 'Draw a flag or a house on the big screen with loops.'],
+  [9, 'Move a dot over the screen with the keys w a s d. It leaves a line.'],
+  [9, 'Build a maze and a game with keys. Then let your dad play it!'],
+  [10, 'A ball flies over the screen and jumps back from the walls. Use clrScr and delay.'],
+  [10, 'Write a toolbox with your best commands and use it in a new program.'],
+];
+</script>
+<script>
 // ===== The flat robot: icons for the parts, and the robot for devices without 3D =====
 // The picture is 420 x 470. ghost = the drawing, full = the real part, box = the frame for an icon.
 const STEEL = '#a9b8de', TYRE = '#3b4686';
@@ -3675,6 +3813,47 @@ const ghost = id => `<g class="ghost">${ART[id].ghost}</g>`;
 const full = id => `<g class="full">${ART[id].full}</g>`;
 const robotSVG = got => `<svg viewBox="0 0 420 470" class="robot" aria-hidden="true">${ORDER.map(id => got.has(id) ? full(id) : ghost(id)).join('')}</svg>`;
 const partSVG = (id, got) => `<svg viewBox="${ART[id].box.join(' ')}" class="part" aria-hidden="true">${got ? full(id) : ghost(id)}</svg>`;
+
+// ===== The desk from above, one square is 60 x 60: for the flat stage, the tools of the sandbox and the small pictures of the desks =====
+const EDGE = 'stroke="var(--ol)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const tileSVG = (x, y) => `<rect x="${x + 3}" y="${y + 3}" width="54" height="54" rx="9" fill="var(--road)" stroke="var(--ol)" stroke-width="2.5"/>`;
+const THING_SVG = {
+  flower: (x, y) => `<path d="M${x + 30} ${y + 30}V${y + 56}" stroke="#42c26b" stroke-width="5"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${(x + 30 + Math.cos(i * 1.257) * 11).toFixed(1)}" cy="${(y + 22 + Math.sin(i * 1.257) * 11).toFixed(1)}" r="8" fill="#ff7fa8" ${EDGE}/>`).join('')}<circle cx="${x + 30}" cy="${y + 22}" r="6" fill="#ffc83a"/>`,
+  dice: (x, y) => `<rect x="${x + 14}" y="${y + 14}" width="32" height="32" rx="6" fill="#fff" ${EDGE}/><circle cx="${x + 22}" cy="${y + 22}" r="3.5"/><circle cx="${x + 30}" cy="${y + 30}" r="3.5"/><circle cx="${x + 38}" cy="${y + 38}" r="3.5"/>`,
+  leaf: (x, y) => `<path d="M${x + 14} ${y + 48}Q${x + 10} ${y + 12} ${x + 48} ${y + 12}Q${x + 48} ${y + 48} ${x + 14} ${y + 48}Z" fill="#42c26b" ${EDGE}/><path d="M${x + 14} ${y + 48}L${x + 38} ${y + 22}" ${EDGE}/>`,
+  coin: (x, y) => `<circle cx="${x + 30}" cy="${y + 30}" r="18" fill="#ffc83a" ${EDGE}/><circle cx="${x + 30}" cy="${y + 30}" r="10" fill="none" stroke="#e79a12" stroke-width="4"/>`,
+  candy: (x, y) => `<path d="M${x + 18} ${y + 30}L${x + 5} ${y + 20}V${y + 40}ZM${x + 42} ${y + 30}L${x + 55} ${y + 20}V${y + 40}Z" fill="#ff7fa8" ${EDGE}/><circle cx="${x + 30}" cy="${y + 30}" r="14" fill="#ff8a2a" ${EDGE}/>`,
+  button: (x, y) => `<circle cx="${x + 30}" cy="${y + 30}" r="18" fill="#19b6ad" ${EDGE}/>${[[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([a, b]) => `<circle cx="${x + 30 + a}" cy="${y + 30 + b}" r="2.6"/>`).join('')}`,
+  stone: (x, y) => `<ellipse cx="${x + 30}" cy="${y + 38}" rx="18" ry="13" fill="#9aa3c7" ${EDGE}/>`,
+};
+// What stands on a square. c: the letter of the map; o: name (a thing), on (a lamp shines), now (the color of the traffic light), n (a number for the color), right and down (more ink there)
+function squareSVG(c, x, y, o = {}) {
+  if (c === 'X') { const k = ['#ee4650', '#ffc83a', '#2f9df4', '#42c26b', '#ff8a2a'][Math.abs(o.n || 0) % 5]; return `<rect x="${x + 1.5}" y="${y + 1.5}" width="57" height="57" rx="5" fill="${k}" stroke="var(--ol)" stroke-width="3"/><circle cx="${x + 30}" cy="${y + 30}" r="15" fill="${k}" stroke="var(--ol)" stroke-width="2.5"/>`; }
+  if (c === 'l') return `${o.on ? `<circle cx="${x + 30}" cy="${y + 22}" r="27" fill="#ffe97a" opacity=".85"/>` : ''}<path d="M${x + 30} ${y + 54}V${y + 28}M${x + 19} ${y + 54}H${x + 41}" stroke="var(--ol)" stroke-width="5" stroke-linecap="round"/><circle cx="${x + 30}" cy="${y + 21}" r="11" fill="${o.on ? '#ffd21f' : '#8790bd'}" stroke="var(--ol)" stroke-width="3"/>`;
+  if (c === 't' || c > '0' && c < '7') return (THING_SVG[o.name || THINGS[c - 1]] || THING_SVG.stone)(x, y);
+  if (c === '#') return `<rect x="${x + 9}" y="${y + 14}" width="42" height="30" rx="7" fill="#ff9db4" ${EDGE}/><rect x="${x + 26}" y="${y + 13}" width="18" height="32" fill="#4a7df0" ${EDGE}/>`;
+  if (c === 'F' || c === 'E') return `<path d="M${x + 46} ${y + 48}V${y + 4}l-24 9 24 9" fill="#ee4650" ${EDGE}/>`;
+  if (c === 'o') return `<path d="M${x + 45} ${y + 40}V${y + 52}" stroke="var(--ol)" stroke-width="3"/><circle cx="${x + 45}" cy="${y + 36}" r="9" fill="${['#ee4650', '#2f9df4', '#42c26b'][Math.abs(o.n || 0) % 3]}" ${EDGE}/>`;
+  if (c === '~') return `<rect x="${x - 1}" y="${y - 1}" width="62" height="62" rx="15" fill="#2b41cf"/>${o.right ? `<rect x="${x + 30}" y="${y - 1}" width="60" height="62" fill="#2b41cf"/>` : ''}${o.down ? `<rect x="${x - 1}" y="${y + 30}" width="62" height="60" fill="#2b41cf"/>` : ''}<path d="M${x + 12} ${y + 22}q6 -6 12 0t12 0M${x + 26} ${y + 42}q6 -6 12 0t12 0" fill="none" stroke="#7d92ff" stroke-width="4" stroke-linecap="round"/>`;
+  if (c === '<' || c === '>') return `<g transform="translate(${x + 30} ${y + 30})${c === '>' ? ' scale(-1 1)' : ''}"><circle r="21" fill="#2f9df4" ${EDGE}/><path d="M8 13V2Q8 -5 1 -5H-10M-4 -12L-11 -5L-4 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  if (c === 'L') { // on a road of a lesson it stands behind the square, on a desk of the sandbox in its corner
+    const red = o.now === 'red', [a, b, w, h, r] = o.small ? [x + 3, y - 9, 22, 38, 6.5] : [x + 15, y - 66, 30, 48, 8];
+    return `${o.small ? '' : `<rect x="${x + 9}" y="${y + 6}" width="4" height="48" fill="#fff"/>`}<path d="M${a + w / 2} ${b + h}V${o.small ? y + 48 : y + 2}" stroke="var(--ol)" stroke-width="6" stroke-linecap="round"/><rect x="${a}" y="${b}" width="${w}" height="${h}" rx="7" fill="#36418f" stroke="var(--ol)" stroke-width="3"/><circle cx="${a + w / 2}" cy="${b + h * 0.27}" r="${r}" fill="${red ? '#ff3b4a' : '#6d3355'}"/><circle cx="${a + w / 2}" cy="${b + h * 0.72}" r="${r}" fill="${red ? '#2a5d62' : '#2ee67d'}"/>`;
+  }
+  return '';
+}
+// The robot from above, very small: his head, and a blue nose that shows where he looks
+const headSVG = (x, y, dir = 0) => `<g transform="translate(${x + 30} ${y + 30})"><path d="M29 0L15 -10V10Z" fill="var(--pen)" transform="rotate(${dir * 90})"/><g ${EDGE}><path d="M2 -20V-26" fill="none"/><circle cx="2" cy="-27" r="3.5" fill="#ee4650"/><rect x="-20" y="-19" width="40" height="37" rx="8" fill="#ff8a2a"/><circle cx="-7" cy="-5" r="7" fill="#fff"/><circle cx="9" cy="-5" r="6" fill="#fff"/><path d="M-9 9H10" fill="none"/></g><circle cx="-6" cy="-4" r="3"/><circle cx="9" cy="-4" r="2.6"/></g>`;
+// A whole desk as one small picture. screen: the big screen always stands there
+function deskSVG(rows, dir, screen) {
+  const under = [], ink = [], on = [], at = (x, z) => (rows[z] || '')[x];
+  rows.forEach((r, z) => [...r].forEach((c, x) => {
+    if (c === ' ') return; const X = x * 60, Z = z * 60;
+    if (!/[Xl1-6~]/.test(c)) under.push(tileSVG(X, Z)); if (c === '~') ink.push(squareSVG(c, X, Z, { right: at(x + 1, z) === c, down: at(x, z + 1) === c })); else on.push(c === 'S' ? headSVG(X, Z, dir) : squareSVG(c, X, Z, { small: true, now: 'red', n: x * 3 + z * 7 }));
+  }));
+  const heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'].flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<circle cx="${198 + x * 24}" cy="${28 + y * 24}" r="9.5"/>` : '')).join('');
+  return `<svg viewBox="-8 -16 ${rows[0].length * 60 + 16} ${rows.length * 60 + 24}" aria-hidden="true">${screen ? `<rect x="130" y="-6" width="280" height="184" rx="16" fill="#141b4d" stroke="var(--ol)" stroke-width="8"/><g fill="#ff6b9a">${heart}</g>` : ''}${under.join('')}${ink.join('')}${on.join('')}</svg>`;
+}
 </script>
 <script>
 // ===== What every stage can do: small animations, driving, the speech bubble =====
@@ -3683,7 +3862,7 @@ const boing = k => k === 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * 9.4); //
 
 class StageBase {
   constructor() {
-    this.el = document.createElement('div'); this.el.className = 'stage-in';
+    this.el = document.createElement('div'); this.el.className = 'stage-in'; this.el.stage = this; // the tests look for it here
     this.bubble = document.createElement('div'); this.bubble.className = 'say'; this.bubble.hidden = true; this.bubble.setAttribute('aria-live', 'polite');
     this.moves = []; this.speed = 1; this.got = new Set(); this.last = 0; this.era = 0; this.streak = 0; this.phrase = 0; this.chat = 0; this.rest = 0; this.pad = 0;
     this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -3707,11 +3886,39 @@ class StageBase {
   // Jump to the end of everything that is moving. A long move that was waiting sees a new era and stops
   settle() { this.era++; this.quiet = true; for (const m of this.moves.splice(0)) { m.fn(m.ease(1), 1); m.done(); } this.quiet = false; Sound.motor(0); }
   sound(name, ...a) { if (!this.quiet) Sound.play(name, ...a); }
+  // Building a desk of the sandbox: while there is a hand, the finger puts things on the squares and does not turn the desk.
+  // hand: { holds(letter): can the finger take this thing?, down(square), move(square), up() }
+  grip(el) {
+    let on = null; const near = p => p && this.square(Math.round(p.x), Math.round(p.z));
+    el.addEventListener('pointerdown', e => {
+      if (!this.hand || e.button > 0) return; el.setPointerCapture(e.pointerId); const c = this.taken(e.clientX, e.clientY) || near(on = this.groundAt(e.clientX, e.clientY)); on = on || c; this.point(c); this.hand.down(c);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!this.hand) return; const p = this.groundAt(e.clientX, e.clientY); if (!on || !p) { this.point(on || e.pointerType === 'touch' ? null : this.taken(e.clientX, e.clientY) || near(p)); return; }
+      const n = Math.ceil(Math.hypot(p.x - on.x, p.z - on.z) * 8), a = on; for (let i = 1; i <= n; i++) { const c = near({ x: a.x + (p.x - a.x) * i / n, z: a.z + (p.z - a.z) * i / n }); if (c) this.hand.move(c); } // a quick finger jumps over squares
+      on = p; this.point(near(p));
+    });
+    const off = e => { if (!this.hand) return; if (on) this.hand.up(); on = null; if (e.pointerType === 'touch') this.point(null); }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', () => { if (this.hand && !on) this.point(null); });
+  }
+  square(x, z) { const l = this.here; return z >= 0 && z < l.map.length && x >= 0 && x < l.w ? { x, z } : null; }
+  // A high thing covers the square behind it. If the finger touches its picture, the finger means the thing
+  taken(X, Y) {
+    for (let h = 1.45; h > 0.05; h -= 0.1) { const p = this.groundAt(X, Y, h), q = p && this.square(Math.round(p.x), Math.round(p.z)), c = q && this.here.map[q.z][q.x]; if (c && (this.high[c] || 0) >= h && Math.hypot(p.x - q.x, p.z - q.z) < 0.42 && this.hand.holds(c)) return q; }
+    return null;
+  }
+  // The child has changed the desk: only the new squares are drawn again
+  change(map, dir) {
+    const l = this.here, old = l.map, turned = l.dirIndex !== DIRS[dir]; l.map = map; l.dirIndex = DIRS[dir];
+    const all = []; map.forEach((r, z) => [...r].forEach((c, x) => { if (c !== old[z][x]) all.push({ x, z, c }); if (c === 'S') l.start = { x, z }; }));
+    this.redraw(l, all); if (turned || all.some(q => q.c === 'S')) { this.put(l.start.x, l.start.z, l.dirIndex); this.nudge(); }
+  }
+
   // Shows what World.act answered. The robot does one thing after another
   show(a) {
     if (a.turn) { this.streak = 0; this.seen = null; return this.turn(a); }
     if (a.path) { this.seen = null; return this.go(a); }
     if (a.dot) return this.dot(a.dot);
+    if (a.clear) return this.clear();
     if (a.pen) return this.pen(a.pen);
     if (a.wait !== undefined) return this.stand(a.wait);
     if (a.grab !== undefined) return this.grab(a);
@@ -3719,6 +3926,14 @@ class StageBase {
     if (a.fly) return this.fly();
     return this.wait(1);
   }
+
+  // How long a dot of the big screen takes. In the sandbox a long picture gets faster and faster
+  pace(few) {
+    const l = this.here, n = ++l.kit.drawn; if (!l.desk) return this.wait(few ? 170 : 34);
+    if (l.quick ? n % 24 === 0 : n < 24 || n % (n < 120 ? 1 : n < 400 ? 4 : 12) === 0) return this.wait(l.quick || n >= 24 ? 1 : 45);
+  }
+  // In a quick program too many sounds one after another are only noise. True: now it is time for one
+  calmly(gap) { const t = performance.now(); if (this.here.desk && t - (this.heard || 0) < gap) return false; this.heard = t; return true; }
 
   // One smooth drive of d squares: speeds up, rolls and, if nothing is in the way, slows down
   async drive(d, brake, move, step) {
@@ -3760,8 +3975,8 @@ class StageBase {
     for (const l of this.levels) {
       const find = q => { for (let z = 0; z < l.map.length; z++) { const x = l.map[z].search(q); if (x >= 0) return { x, z }; } };
       l.start = find(/S/); l.w = Math.max(...l.map.map(r => r.length)); l.end = find(/[EF]/) || { x: l.map[l.start.z].length - 1, z: l.start.z }; l.dirIndex = DIRS[l.dir || 'E'];
-      l.kit = { pins: new Map(), lamps: new Map(), things: new Map(), pages: {}, page: null }; // what stands there and can move
-      l.offset = prev ? { x: prev.offset.x + prev.end.x + 2 - l.start.x, z: prev.offset.z + prev.end.z - l.start.z } : { x: 0, z: 0 };
+      l.kit = { pins: new Map(), lamps: new Map(), things: new Map(), lights: new Map(), pages: {}, page: null, drawn: 0 }; // what stands there and can move
+      l.offset = prev ? { x: prev.offset.x + prev.end.x + 2 - l.start.x, z: prev.offset.z + prev.end.z - l.start.z } : l.from || { x: 0, z: 0 };
       prev = l;
     }
   }
@@ -3790,7 +4005,9 @@ const COLORS = { orange: '#ff8a2a', teal: '#19b6ad', mint: '#8fe6df', pink: '#ff
 function makeStage3D(T) {
   const U = 1 / 300, px = x => (x - 211) * U, py = y => (450 - y) * U; // the flat drawing -> 3D units
   const ramp = new T.DataTexture(new Uint8Array([165, 222, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
-  const cache = new Map(), once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+  const cache = new Map(), once = (k, f) => { if (!cache.has(k)) { const v = f(); v.kept = true; cache.set(k, v); } return cache.get(k); };
+  // Gives the memory back: what was made only for this thing
+  const forget = o => o.traverse(m => { if (!m.isMesh) return; if (!m.geometry.kept) m.geometry.dispose(); const t = m.material, map = t.map; if (map && !map.kept) { map.dispose(); if (!t.kept) t.dispose(); } });
   const toon = c => once('toon' + c, () => new T.MeshToonMaterial({ color: c, gradientMap: ramp }));
   const flat = c => once('flat' + c, () => new T.MeshBasicMaterial({ color: c }));
   // An outline is a slightly bigger copy of the shape, seen from inside
@@ -3807,7 +4024,7 @@ function makeStage3D(T) {
     for (let i = 0; i < p.count; i++) { const k = key(i), v = sum.get(k) || new T.Vector3(); v.x += n.getX(i); v.y += n.getY(i); v.z += n.getZ(i); sum.set(k, v); }
     for (const v of sum.values()) v.normalize();
     for (let i = 0; i < p.count; i++) { const v = sum.get(key(i)); n.setXYZ(i, v.x, v.y, v.z); }
-    hulls.set(geo, g); return g;
+    g.kept = geo.kept; hulls.set(geo, g); return g;
   }
   const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 
@@ -4036,7 +4253,8 @@ function makeStage3D(T) {
       this.world = new T.Group(); s.add(this.world); this.bits = new T.Group(); s.add(this.bits); this.marks = new T.Group(); s.add(this.marks);
       this.robot = new Robot(); s.add(this.robot.root);
       this.view = { az: 0.62, el: 0.52, dist: 8, target: new T.Vector3(), daz: 0, del: 0 }; this.want = null; this.gates = []; this.erasers = []; this.moving = []; this.quake = 0;
-      this.theme(); this.drag();
+      this.high = { S: 1.45, l: 1.3, L: 1.15, F: 0.95, o: 0.45, X: 0.35, '#': 0.45, 1: 1, 2: 0.6, 3: 0.95, 4: 0.7, 5: 0.5, 6: 0.75 }; // for the finger that builds
+      this.theme(); this.drag(); this.grip(this.r.domElement);
       new ResizeObserver(() => this.resize()).observe(this.el);
       document.fonts?.ready.then(() => { if (this.levels) this.build(); });
     }
@@ -4049,51 +4267,50 @@ function makeStage3D(T) {
     }
     drag() {
       let on = null; const c = this.r.domElement; c.style.touchAction = 'pinch-zoom'; c.style.cursor = 'grab';
-      c.addEventListener('pointerdown', e => { on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+      c.addEventListener('pointerdown', e => { if (this.hand) return; on = { x: e.clientX, y: e.clientY, a: this.view.daz, l: this.view.del }; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
       c.addEventListener('pointermove', e => { if (!on) return; this.view.daz = on.a - (e.clientX - on.x) * 0.008; this.view.del = Math.max(-0.3, Math.min(0.75, on.l + (e.clientY - on.y) * 0.004)); });
       const off = e => { if (on && e.type === 'pointerup' && Math.hypot(e.clientX - on.x, e.clientY - on.y) < 6) this.onTap?.(); on = null; c.style.cursor = 'grab'; }; c.addEventListener('pointerup', off); c.addEventListener('pointercancel', off);
     }
+    // The place on the desk (or h above it) under a point of the window
+    groundAt(X, Y, h = 0) {
+      const b = this.r.domElement.getBoundingClientRect(), ray = this.ray = this.ray || new T.Raycaster(); ray.setFromCamera(new T.Vector2((X - b.left) / b.width * 2 - 1, 1 - (Y - b.top) / b.height * 2), this.cam);
+      const { origin: o, direction: d } = ray.ray, k = (h - o.y) / d.y; return k > 0 ? { x: o.x + d.x * k, z: o.z + d.z * k } : null;
+    }
+    // A blue frame around the square under the finger
+    point(q) {
+      if (!this.frame3) { const s = roundRect(1.02, 1.02, 0.17); s.holes.push(roundRect(0.86, 0.86, 0.1)); this.frame3 = new T.Mesh(new T.ShapeGeometry(s, 6).rotateX(-Math.PI / 2), flat(this.colors.pen)); this.frame3.position.y = 0.075; this.s.add(this.frame3); }
+      this.frame3.visible = !!q; if (q) { this.frame3.position.x = q.x + this.offset.x; this.frame3.position.z = q.z + this.offset.z; }
+    }
+    nudge() { this.robot.kick(-2.2); }
     resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.view.up = null; this.cam.updateProjectionMatrix(); if (this.framing) this.frameOn(...this.framing, true); }
     setParts(got) { this.got = new Set(got); this.robot.dress(this.got, this.colors); }
 
     // ----- building the road from maps -----
-    load(levels, { mode = 'road', at = 0, notes = true } = {}) {
-      this.settle(); this.hush(); this.levels = levels; this.notes = notes; this.view.daz = this.view.del = 0;
+    load(levels, { mode = 'road', at = 0, notes = true, glide = false } = {}) { // glide: the camera goes there slowly
+      const v = this.view; this.settle(); this.hush(); this.levels = levels; this.notes = notes; if (glide) { v.caz += v.daz; v.cel += v.del; } v.daz = v.del = 0; if (this.frame3) this.frame3.visible = false;
       this.build(); this.clearMarks();
       this.enter(at);
-      if (mode === 'road') this.frameOn('level', at, true); else this.frameOn(mode, at, true);
+      this.frameOn(mode === 'road' ? 'level' : mode, at, !glide);
     }
     build() {
-      const old = [...this.world.children]; this.world.clear(); old.forEach(o => o.traverse(m => { if (m.isMesh) m.geometry.dispose(); })); this.gates = []; this.erasers = []; this.moving = [];
+      const old = [...this.world.children]; this.world.clear(); old.forEach(forget); this.gates = []; this.erasers = []; this.moving = [];
       this.layout(); this.levels.forEach((l, i) => { if (i) { const q = this.levels[i - 1]; this.tile(q.offset.x + q.end.x + 1, q.offset.z + q.end.z); } this.level(l); });
       this.robot.dress(this.got, this.colors);
     }
     tile(x, z, color = this.colors.road) { return solid(once('tile', () => slab(roundRect(0.9, 0.9, 0.13), 0.05, 0.012).rotateX(-Math.PI / 2)), color, { at: [x, 0.026, z], fat: 0.007, shadow: false, to: this.world }); }
     level(l) {
-      const g = this.world, { x: ox, z: oz } = l.offset, box3 = l.box = new T.Box3();
+      const g = this.world, { x: ox, z: oz } = l.offset, box3 = l.box = new T.Box3(); l.cells = new Map(); if (l.grid) this.squares(l);
       l.map.forEach((row, z) => [...row].forEach((c, x) => {
         if (c === ' ') return;
-        const X = x + ox, Z = z + oz, near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => /[^ ltX]/.test((l.map[z + b] || '')[x + a] || ' ')); box3.expandByPoint(new T.Vector3(X - 0.5, 0, Z - 0.5)); box3.expandByPoint(new T.Vector3(X + 0.5, 1.5, Z + 0.5));
-        if (c === '=') { let n = 1; while (row[x - n] === '=') n++; this.ruler(X, Z, n); return; }
-        if (c === 'X') { this.brick(X, Z); return; }
-        if (c === 'l') { this.lamp(l, X, Z, near[0] || [0, 1]); return; }
-        if (c === 't') { this.thing(l, X, Z, (l.things || [])[l.kit.things.size]); return; }
-        this.tile(X, Z);
-        if (c === 'o') this.roadPin(l, X, Z, near.some(n => n[0]));
-        if (c === 'L') this.trafficLight(l, X, Z);
-        if (c === 'A') this.arrowSign(X, Z, l.arrow === 'right' ? 1 : -1);
-        if (c === 'S') solid(new T.TorusGeometry(0.3, 0.016, 8, 40).rotateX(Math.PI / 2), this.colors.pen, { at: [X, 0.055, Z], fat: 0, shadow: false, to: g });
-        if (c === 'F' || c === 'E') this.flag(X, Z);
-        if (c === '#') this.eraser(X, Z);
-        if (c === 'p') this.pin(X, Z - 0.62);
-        if (c === 'G') this.gate(X, Z);
+        box3.expandByPoint(new T.Vector3(x + ox - 0.5, 0, z + oz - 0.5)); box3.expandByPoint(new T.Vector3(x + ox + 0.5, 1.5, z + oz + 0.5)); this.cell(l, c, x, z);
       }));
       const lo = { x: box3.min.x, z: box3.min.z }, hi = { x: box3.max.x, z: box3.max.z }, mid = (lo.x + hi.x) / 2, sx = l.start.x + ox, sz = l.start.z + oz;
       if (l.maze) l.eye = { az: 0.36, el: 0.98 };
-      if (l.signal) { this.tower(l, sx + 2.3, sz - 1.5); box3.expandByPoint(new T.Vector3(sx + 2.3, 2.6, sz - 1.7)); }
-      if (l.book) this.logbook(l, l.book === 'road' ? [mid, lo.z - 0.75] : [sx + 1.85, sz - 0.75]);
-      if (l.screen) this.bigScreen(l, sx + 0.85, sz - 0.3);
+      if (l.signal && !l.desk) { this.tower(l, sx + 2.3, sz - 1.5); box3.expandByPoint(new T.Vector3(sx + 2.3, 2.6, sz - 1.7)); }
+      if (l.book && !l.desk) this.logbook(l, l.book === 'road' ? [mid, lo.z - 0.75] : [sx + 1.85, sz - 0.75]);
+      if (l.screen && !l.desk) this.bigScreen(l, sx + 0.85, sz - 0.3);
       if (l.sill) this.window(l, l.end.x + ox, l.end.z + oz);
+      if (l.desk) { this.around(l, lo, hi); return; }
       const clear = !(l.book || l.screen || l.sill || l.signal);
       if (l.river) this.river(l);
       if (l.props === 'case') this.pencilCase(l.start.x + ox, l.start.z + oz);
@@ -4102,8 +4319,54 @@ function makeStage3D(T) {
       if (clear) this.pencil(mid + 0.5, lo.z - (l.river ? 4.2 : 1.9), 0.1, COLORS.red, 3); this.pencil(hi.x + (l.next ? 0.2 : 1.1), hi.z + 1.5, -0.45, COLORS.green, 2.4); if (!l.river) this.sharpener(lo.x - 0.4, hi.z + 1.1);
       this.clip(mid - 0.6, hi.z + 0.95, 0.5);
     }
-    flag(X, Z) {
-      const g = this.world, x = X + 0.33, z = Z - 0.33;
+    // One square and what stands on it. On a desk of the sandbox every square is a group, so that it can change alone
+    cell(l, c, x, z) {
+      const X = x + l.offset.x, Z = z + l.offset.z, key = `${X},${Z}`, all = this.world, near = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => /[^ ltX1-6~]/.test((l.map[z + b] || '')[x + a] || ' ')); let g = all;
+      if (l.desk) {
+        const old = l.cells.get(key); if (old) { all.remove(old); forget(old); l.cells.delete(key); for (const k of [l.kit.pins, l.kit.lamps, l.kit.things, l.kit.lights]) k.delete(key); this.erasers = this.erasers.filter(e => e.x !== X || e.z !== Z); }
+        if (c === ' ') return null; g = this.world = new T.Group(); all.add(g); l.cells.set(key, g);
+      }
+      if (c === '=') { let n = 1; while (l.map[z][x - n] === '=') n++; this.ruler(X, Z, n); }
+      else if (c === 'X') this.brick(X, Z);
+      else if (c === '~') this.puddle(l, x, z);
+      else if (c === 'l') this.lamp(l, X, Z, near[0] || [0, 1]);
+      else if (c === 't' || THINGS[c - 1]) this.thing(l, X, Z, THINGS[c - 1] || (l.things || [])[l.kit.things.size]);
+      else {
+        this.tile(X, Z);
+        if (c === 'o') this.roadPin(l, X, Z, near.some(n => n[0]));
+        if (c === 'L') this.trafficLight(l, X, Z);
+        if (c === 'A') this.arrowSign(X, Z, l.arrow === 'right' ? 1 : -1);
+        if (c === '<' || c === '>') this.arrowSquare(X, Z, c);
+        if (c === 'S') solid(new T.TorusGeometry(0.3, 0.016, 8, 40).rotateX(Math.PI / 2), this.colors.pen, { at: [X, 0.055, Z], fat: 0, shadow: false, to: g });
+        if (c === 'F' || c === 'E') this.flag(X, Z, l.desk);
+        if (c === '#') this.eraser(X, Z);
+        if (c === 'p') this.pin(X, Z - 0.62);
+        if (c === 'G') this.gate(X, Z);
+      }
+      this.world = all; return g;
+    }
+    // The desk has changed: these squares are built again, and their neighbors, because lamps look at the road and ink flows together
+    redraw(l, all) {
+      const did = new Set(); for (const q of all) did.add(`${q.x},${q.z}`);
+      for (const { x, z, c } of all) { const g = this.cell(l, c, x, z), X = x + l.offset.x, Z = z + l.offset.z; if (g) this.tween(420, (e, k) => { const s = Math.max(0.01, 0.6 + 0.4 * boing(k)); g.scale.setScalar(s); g.position.set(X * (1 - s), 0, Z * (1 - s)); }); }
+      for (const { x, z } of all) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + a},${z + b}`, c = (l.map[z + b] || '')[x + a]; if (c && 'lo~'.includes(c) && !did.has(k)) { did.add(k); this.cell(l, c, x + a, z + b); } }
+    }
+    // Empty squares, where the child can build
+    squares(l) {
+      const [w, h] = [l.w, l.map.length], map = words((c, W, H) => { const s = W / w; c.lineWidth = 4; c.strokeStyle = '#8fa8ea'; c.setLineDash([11, 9]); for (let x = 0; x < w; x++) for (let z = 0; z < h; z++) { c.beginPath(); c.fillStyle = '#ffffff'; const a = x * s + 6, b = z * s + 6, q = s - 12, r = 14; c.moveTo(a + r, b); c.arcTo(a + q, b, a + q, b + q, r); c.arcTo(a + q, b + q, a, b + q, r); c.arcTo(a, b + q, a, b, r); c.arcTo(a, b, a + q, b, r); c.closePath(); c.fill(); c.stroke(); } }, w * 112, h * 112);
+      const m = new T.Mesh(new T.PlaneGeometry(w, h).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(l.offset.x + w / 2 - 0.5, 0.008, l.offset.z + h / 2 - 0.5); this.world.add(m);
+    }
+    // What the program of the sandbox needs stands behind the desk: the big screen, the logbook, the radio tower
+    around(l, lo, hi) {
+      const mid = (lo.x + hi.x) / 2, one = l.w === 1 && l.map.length === 1, back = lo.z - 0.35, tall = this.cam.aspect < 1.2, big = one ? 1 : Math.max(1.25, tall ? Math.min(1.8, (hi.x - lo.x) * 0.23) : 0), W = 3.42 * big; let right = hi.x, left = lo.x; // a high window has room for a big screen
+      if (l.screen) { const x = one ? hi.x + 0.35 : mid - W / 2; this.bigScreen(l, x, one ? l.start.z + l.offset.z - 0.3 : back, big, one ? 0 : 0.75); right = Math.max(right, x + W); left = Math.min(left, x); if (!one) l.eye = { az: 0.16, el: 0.42 }; }
+      if (l.book) { const b = one ? 1 : 1.6, w = 1.2 * b, x = l.screen ? left - w - 0.15 : one ? hi.x + 1.35 : mid; this.logbook(l, [x, one && !l.screen ? l.start.z + l.offset.z - 0.75 : back - 0.35 * b], b); left = Math.min(left, x - w); right = Math.max(right, x + w); }
+      if (l.signal) { const x = right + 0.6, z = one ? l.start.z + l.offset.z - 1 : back; this.tower(l, x, z); l.box.expandByPoint(new T.Vector3(x + 0.3, 2.3, z)); }
+      if (!l.screen && (l.map.length > 3 || /X/.test(l.map.join('')))) l.eye = { az: 0.12, el: 1 };
+      const d = l.whole; this.pencil(d.x + d.w / 2 - 0.2, d.z - 1.5, 0.1, COLORS.red, 3); this.pencil(d.x + d.w + 0.7, d.z + d.h + 0.6, -0.45, COLORS.green, 2.4); this.sharpener(d.x - 1.1, d.z + d.h - 0.2); this.clip(d.x + d.w / 2 - 1, d.z + d.h + 0.35, 0.5);
+    }
+    flag(X, Z, near) { // near: in the front corner, so that from above it is clear where it stands
+      const g = this.world, x = X + (near ? 0.36 : 0.33), z = Z + (near ? 0.3 : -0.33);
       solid(new T.CylinderGeometry(0.018, 0.018, 0.95, 10), '#8f9fce', { at: [x, 0.5, z], fat: 0.007, to: g });
       const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(0.42, 0.13); s.lineTo(0, 0.27); s.lineTo(0, 0); const f = solid(slab(s, 0.02, 0.004), COLORS.red, { at: [x + 0.01, 0.68, z], rot: [0, -0.25, 0], fat: 0.008, to: g }); this.moving.push(t => { f.rotation.y = -0.25 + Math.sin(t * 3) * 0.14; });
       solid(new T.SphereGeometry(0.038, 14, 10), COLORS.yellow, { at: [x, 0.99, z], fat: 0.007, to: g });
@@ -4127,15 +4390,26 @@ function makeStage3D(T) {
       const m = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthTest: false, fog: false })); m.renderOrder = 5; m.scale.set(high * wide, high, 1); return m;
     }
     pop(text, x, y, z) { const m = this.sign(text), w = m.scale.x / m.scale.y; this.s.add(m); this.tween(720, (e, k) => { const h = 0.52 * (k < 0.3 ? boing(k / 0.3) : k > 0.8 ? (1 - k) * 5 : 1); m.position.set(x, y + 0.45 * e, z); m.scale.set(h * w, h, 1); if (k === 1) this.s.remove(m); }); }
-    trafficLight(l, X, Z) {
-      const q = new T.Group(); q.position.set(X, 0, Z - 0.7); q.rotation.y = 0.3; this.world.add(q);
+    trafficLight(l, X, Z) { // on a desk of the sandbox it is smaller and stands on its own square
+      const q = new T.Group(), now = l.kit.now || (l.lights || ['green'])[0]; if (l.desk) { q.position.set(X - 0.37, 0, Z + 0.3); q.scale.setScalar(0.62); } else q.position.set(X, 0, Z - 0.7); q.rotation.y = 0.3; this.world.add(q);
       solid(new T.CylinderGeometry(0.07, 0.07, 1, 18), '#ffffff', { at: [0, 0.5, 0], to: q }); solid(new T.CylinderGeometry(0.082, 0.082, 0.3, 18), COLORS.purple, { at: [0, 0.15, 0], to: q }); solid(box(0.5, 0.94, 0.26, 0.09), '#36418f', { at: [0, 1.42, 0], to: q });
       const lamp = (y, c, dim) => ({ m: solid(new T.SphereGeometry(0.17, 24, 18), dim, { at: [0, 1.42 + y, 0.09], fat: 0.008, shadow: false, to: q }), on: flat(c), off: toon(dim), glow: this.glow(0.66, c, q, [0.04, 1.42 + y, 0.46]) });
-      l.kit.light = { q, red: lamp(0.21, '#ff3b4a', '#75365a'), green: lamp(-0.21, '#2ee67d', '#2c666a') };
-      solid(box(0.08, 0.72, 0.012, 0.004).rotateX(-Math.PI / 2), '#ffffff', { at: [X - 0.36, 0.057, Z], fat: 0, shadow: false, to: this.world }); this.lightIs(l, (l.lights || ['green'])[0]);
+      l.kit.lights.set(`${X},${Z}`, { q, size: q.scale.x, red: lamp(0.21, '#ff3b4a', '#75365a'), green: lamp(-0.21, '#2ee67d', '#2c666a') });
+      if (!l.desk) solid(box(0.08, 0.72, 0.012, 0.004).rotateX(-Math.PI / 2), '#ffffff', { at: [X - 0.36, 0.057, Z], fat: 0, shadow: false, to: this.world }); this.lightIs(l, now);
     }
-    lightIs(l, color) { const k = l.kit.light; for (const c of ['red', 'green']) { k[c].m.material = c === color ? k[c].on : k[c].off; k[c].glow.visible = c === color; } k.now = color; }
-    light(color) { const k = this.here?.kit.light; if (!k || k.now === color) return; this.lightIs(this.here, color); this.sound('light', color); this.tween(420, (e, q) => { k.q.scale.y = 1 + 0.1 * Math.sin(q * Math.PI * 2) * (1 - q); }); }
+    lightIs(l, color) { l.kit.now = color; for (const k of l.kit.lights.values()) for (const c of ['red', 'green']) { k[c].m.material = c === color ? k[c].on : k[c].off; k[c].glow.visible = c === color; } }
+    light(color) { const k = this.here?.kit; if (!k?.lights.size || k.now === color) return; this.lightIs(this.here, color); this.sound('light', color); for (const q of k.lights.values()) this.tween(420, (e, t) => { q.q.scale.y = q.size * (1 + 0.1 * Math.sin(t * Math.PI * 2) * (1 - t)); }); }
+    // A square with an arrow that says left or right, like a road sign
+    arrowSquare(X, Z, c) {
+      const map = once('arrow' + c, () => words((g, W) => { g.translate(W / 2, W / 2); g.scale(c === '>' ? -W / 60 : W / 60, W / 60); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.arc(0, 0, 23, 0, 7); g.fillStyle = COLORS.blue; g.fill(); g.lineWidth = 3; g.strokeStyle = '#1d2558'; g.stroke(); g.beginPath(); g.moveTo(8, 13); g.lineTo(8, 2); g.quadraticCurveTo(8, -5, 1, -5); g.lineTo(-10, -5); g.moveTo(-4, -12); g.lineTo(-11, -5); g.lineTo(-4, 2); g.lineWidth = 5.5; g.strokeStyle = '#ffffff'; g.stroke(); }, 192, 192));
+      const m = new T.Mesh(once('arrowp', () => new T.PlaneGeometry(0.98, 0.98).rotateX(-Math.PI / 2)), once('arrowm' + c, () => new T.MeshBasicMaterial({ map, transparent: true }))); m.position.set(X, 0.06, Z); this.world.add(m);
+    }
+    // A little lake of ink. Squares of ink next to each other flow together
+    puddle(l, x, z) {
+      const X = x + l.offset.x, Z = z + l.offset.z, ink = (a, b) => (l.map[z + b] || '')[x + a] === '~', put = (geo, a, b, c, y) => { const m = new T.Mesh(geo, flat(c)); m.position.set(X + a, y, Z + b); this.world.add(m); return m; }, wave = once('wave', () => box(0.3, 0.035, 0.004, 0.002).rotateX(-Math.PI / 2));
+      put(once('ink', () => new T.ShapeGeometry(roundRect(1.02, 1.02, 0.3), 8).rotateX(-Math.PI / 2)), 0, 0, '#2b41cf', 0.012); for (const [a, b] of [[1, 0], [0, 1]]) if (ink(a, b)) put(once('ink2', () => new T.PlaneGeometry(1.02, 1.02).rotateX(-Math.PI / 2)), a / 2, b / 2, '#2b41cf', 0.012);
+      put(wave, -0.14, -0.16, '#6f86ff', 0.02); put(wave, 0.17, 0.18, '#6f86ff', 0.02);
+    }
     arrowSign(X, Z, way) {
       const s = new T.Shape(); [[-0.36, -0.1], [0.05, -0.1], [0.05, -0.25], [0.42, 0], [0.05, 0.25], [0.05, 0.1], [-0.36, 0.1]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const turn = -way * Math.PI / 2;
       const m = new T.Mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), flat('#2541c4')); m.position.set(X, 0.058, Z); m.rotation.y = turn; m.scale.setScalar(0.9); this.world.add(m);
@@ -4175,14 +4449,14 @@ function makeStage3D(T) {
     }
     brick(X, Z) { const c = [COLORS.red, COLORS.yellow, COLORS.blue, COLORS.green, COLORS.orange][Math.abs(X * 3 + Z * 7) % 5]; solid(once('brick', () => box(0.94, 0.3, 0.94, 0.05)), c, { at: [X, 0.15, Z], to: this.world }); solid(once('stud', () => new T.CylinderGeometry(0.24, 0.24, 0.1, 22)), c, { at: [X, 0.34, Z], fat: 0.008, to: this.world }); }
     // An open notebook: files are written here and read from here
-    logbook(l, [X, Z]) {
-      const W = 2.3, H = 1.7, q = new T.Group(); q.position.set(X, 0.86, Z); q.rotation.set(-0.42, 0.1, 0, 'YXZ'); this.world.add(q);
+    logbook(l, [X, Z], big = 1) {
+      const W = 2.3, H = 1.7, q = new T.Group(); q.position.set(X, 0.86 * big, Z); q.scale.setScalar(big); q.rotation.set(-0.42, 0.1, 0, 'YXZ'); this.world.add(q);
       solid(box(W + 0.16, H + 0.14, 0.1, 0.05), COLORS.blue, { at: [0, 0, -0.07], to: q }); solid(box(W, H, 0.03, 0.02), '#ffffff', { fat: 0.006, to: q }); for (let i = 0; i < 9; i++) solid(new T.TorusGeometry(0.06, 0.014, 6, 16).rotateY(Math.PI / 2), COLORS.steel, { at: [-W * 0.42 + i * W * 0.105, H / 2 + 0.03, 0], fat: 0.005, shadow: false, to: q });
       const c = document.createElement('canvas'); c.width = 640; c.height = 473; const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
       const m = new T.Mesh(new T.PlaneGeometry(W - 0.04, H - 0.04), new T.MeshBasicMaterial({ map })); m.position.z = 0.018; q.add(m);
       const pencil = new T.Group(); pencil.rotation.set(0.5, 0, -0.6); q.add(pencil); solid(new T.CylinderGeometry(0.045, 0.045, 0.6, 6), COLORS.yellow, { at: [0, 0.42, 0], to: pencil }); solid(new T.ConeGeometry(0.045, 0.12, 6).rotateX(Math.PI), COLORS.wood, { at: [0, 0.06, 0], to: pencil }); pencil.visible = false;
-      l.kit.book = { q, c, map, pencil, W, H, name: '', text: '', mark: -1 }; const first = Object.entries(l.files || {})[0]; if (first) Object.assign(l.kit.book, { name: first[0], text: first[1] }); this.page(l.kit.book);
-      for (const a of [-1, 1]) l.box.expandByPoint(new T.Vector3(X + a * W * 0.5, 1.75, Z - 0.3));
+      l.kit.book = { q, c, map, pencil, W, H, name: '', text: '', mark: -1 }; const first = l.page || Object.entries(l.files || {})[0]; if (first) Object.assign(l.kit.book, { name: first[0], text: first[1] }); this.page(l.kit.book);
+      for (const a of [-1, 1]) l.box.expandByPoint(new T.Vector3(X + a * W * big * 0.5, 1.75 * big, Z - 0.3 * big));
     }
     // Draws the page and says where the last letter stands
     page(k) {
@@ -4206,22 +4480,27 @@ function makeStage3D(T) {
       const y = k.q.position.y; await this.tween(how === 'close' ? 260 : 380, (q, t) => { k.q.position.y = y + Math.sin(t * Math.PI) * 0.12; k.q.rotation.x = -0.42 - Math.sin(t * Math.PI) * 0.1; });
     }
     // The big screen: 12 dots in a row, 8 rows. A ring waits for its light
-    bigScreen(l, X, Z) {
-      const P = 0.25, [cols, rows] = Pascal.SCREEN, pad = 0.3, W = cols * P + pad + 0.12, H = rows * P + pad + 0.12, q = new T.Group(); q.position.set(X + W / 2, 0.16 + H / 2, Z); q.rotation.set(-0.05, 0, 0); this.world.add(q);
-      solid(box(W + 0.16, H + 0.16, 0.14, 0.08), COLORS.frame, { at: [0, 0, -0.08], to: q }); for (const s of [-1, 1]) solid(box(0.16, 0.2, 0.5, 0.03), COLORS.frame, { at: [s * W * 0.36, -H / 2 - 0.16, 0], to: q });
+    bigScreen(l, X, Z, big = 1, high = 0) { // high: it stands on legs behind a desk, so that nothing hides it
+      const P = 0.25, [cols, rows] = Pascal.SCREEN, pad = 0.3, W = cols * P + pad + 0.12, H = rows * P + pad + 0.12, q = new T.Group(); q.position.set(X + W * big / 2, high + 0.16 + H * big / 2, Z); q.scale.setScalar(big); q.rotation.set(-0.05, 0, 0); this.world.add(q);
+      solid(box(W + 0.16, H + 0.16, 0.14, 0.08), COLORS.frame, { at: [0, 0, -0.08], to: q }); for (const s of [-1, 1]) solid(box(0.16, 0.2, 0.5, 0.03), COLORS.frame, { at: [s * W * 0.36, -H / 2 - 0.16 - high / big, 0], to: q });
+      if (high) for (const s of [-1, 1]) solid(new T.CylinderGeometry(0.05, 0.05, high / big + 0.1, 14), COLORS.steel, { at: [s * W * 0.36, -H / 2 - 0.1 - high / big / 2, -0.08], to: q });
       const S = 1100 / W, map = words((c, w, h) => {
         c.fillStyle = COLORS.dark; c.fillRect(0, 0, w, h); c.font = '800 50px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const want = l.picture ? dotsOf(l.picture) : new Map();
         for (let x = 1; x <= cols; x++) { c.fillStyle = '#c9d4ff'; c.fillText(x, (pad + (x - 0.5) * P) * S, pad * 0.52 * S); for (let y = 1; y <= rows; y++) { if (x === 1) { c.fillStyle = '#c9d4ff'; c.fillText(y, pad * 0.5 * S, (pad + (y - 0.5) * P) * S + 3); } const ink = want.get(`${x},${y}`); c.beginPath(); c.arc((pad + (x - 0.5) * P) * S, (pad + (y - 0.5) * P) * S, P * 0.36 * S, 0, 7); c.fillStyle = '#273070'; c.fill(); if (ink) { c.lineWidth = 9; c.strokeStyle = Pascal.COLORS[ink]; c.stroke(); } } }
       }, 1100, Math.round(H * S)); const face = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshBasicMaterial({ map })); face.position.z = 0.002; q.add(face);
       l.kit.screen = { q, dots: new Map(), at: (x, y) => [-W / 2 + pad + (x - 0.5) * P, H / 2 - pad - (y - 0.5) * P, 0.02], r: P * 0.4 }; l.eye = { az: 0.1, el: 0.12 };
-      for (const [a, b] of [[X - 0.1, 0.1], [X + W + 0.1, H + 0.3]]) l.box.expandByPoint(new T.Vector3(a, b, Z));
+      for (const [a, b] of [[X - 0.1, 0.1], [X + W * big + 0.1, high + H * big + 0.3]]) l.box.expandByPoint(new T.Vector3(a, b, Z));
     }
+    async clear() { const k = this.here?.kit.screen; if (!k) return; k.before = new Map(); for (const [id, m] of k.dots) if (m.visible) { k.before.set(id, m.material); m.visible = false; } }
     async dot({ x, y, c }) {
       const k = this.here?.kit.screen; if (!k) { await this.wait(40); return; } const id = `${x},${y}`, ink = Pascal.COLORS[c]; let m = k.dots.get(id);
-      if (!ink) { if (m) m.visible = false; } else { if (!m) { m = new T.Mesh(once('dot', () => new T.SphereGeometry(1, 20, 12)), flat(ink)); m.position.set(...k.at(x, y)); k.q.add(m); k.dots.set(id, m); } m.material = flat(ink); m.visible = true; this.tween(260, (e, q) => { const s = k.r * boing(q); m.scale.set(s, s, s * 0.45); }); }
-      this.robot.look = 0.9; this.sound('dot', x + y); await this.wait(k.dots.size > 14 ? 34 : 170);
+      if (!ink) { if (m) m.visible = false; } else { if (!m) { m = new T.Mesh(once('dot', () => new T.SphereGeometry(1, 20, 12)), flat(ink)); m.position.set(...k.at(x, y)); k.q.add(m); k.dots.set(id, m); } const same = m.visible ? m.material === flat(ink) : k.before?.get(id) === flat(ink); m.material = flat(ink); m.visible = true; const grow = q => { const s = k.r * boing(q); m.scale.set(s, s, s * 0.45); }; if (same && this.here.quick) grow(1); else this.tween(260, (e, q) => grow(q)); }
+      this.robot.look = 0.9; if (this.calmly(90)) this.sound('dot', x + y); await this.pace(k.dots.size <= 14);
     }
-    async pen(c) { const p = this.robot.root.position; this.robot.kick(1.1); this.sound('pen'); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); await this.wait(230); }
+    async pen(c) {
+      const p = this.robot.root.position, k = this.here.kit; if (this.here.desk) { if (k.pen === c) return; k.pen = c; if (!this.here.screen) return; if (this.calmly(500)) { this.sound('pen'); this.robot.kick(0.8); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); } return; }
+      this.robot.kick(1.1); this.sound('pen'); this.sparks(p.x, 1.55, p.z, 5, 0.9, Pascal.COLORS[c] || '#1d2558'); await this.wait(230);
+    }
     // The open window and the round start place
     window(l, X, Z) {
       const g = this.world, z = Z - 1.9, W = 4.4, H = 3, y = 0.42 + H / 2, wx = X - 0.9; solid(new T.CylinderGeometry(0.4, 0.43, 0.07, 36), '#ffffff', { at: [X, 0.075, Z], to: g }); solid(new T.TorusGeometry(0.29, 0.035, 8, 40).rotateX(Math.PI / 2), COLORS.red, { at: [X, 0.11, Z], fat: 0, shadow: false, to: g });
@@ -4279,8 +4558,9 @@ function makeStage3D(T) {
     // ----- camera -----
     frameOn(what, at = 0, now = false) {
       this.framing = [what, at]; const b = new T.Box3();
-      if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
-      const v = this.view, close = what === 'robot' || what === 'home', eye = !close && this.levels[at]?.eye, el = what === 'home' ? 0.33 : close ? 0.2 : eye ? eye.el : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : eye ? eye.az : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * 0.9, th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
+      const desk = what === 'build' && this.levels[at]; // all squares from above
+      if (desk) b.set(new T.Vector3(desk.offset.x - 0.55, 0, desk.offset.z - 0.75), new T.Vector3(desk.offset.x + desk.w - 0.45, 0.1, desk.offset.z + desk.map.length - 0.45)); else if (what === 'level') b.copy(this.levels[at].box); else { const p = this.robot.root.position; b.setFromCenterAndSize(new T.Vector3(p.x, 0.72, p.z), what === 'robot' ? new T.Vector3(1.15, 1.55, 1.15) : what === 'home' ? new T.Vector3(1.9, 1.75, 1.7) : new T.Vector3(3.4, 1.9, 2.6)); if (what === 'home') b.translate(new T.Vector3(0.35, 0.08, 0)); }
+      const v = this.view, close = what === 'robot' || what === 'home', eye = desk ? { az: 0, el: 1.16 } : !close && this.levels[at]?.eye, el = what === 'home' ? 0.33 : close ? 0.2 : eye ? eye.el : v.el, az = what === 'robot' ? 0.95 : what === 'home' ? 1.05 : eye ? eye.az : v.az, c = b.getCenter(new T.Vector3()), half = Math.tan(this.cam.fov * Math.PI / 360) * (desk ? 0.98 : what === 'level' && this.levels[at].desk ? 0.95 : 0.9), th = half * this.cam.aspect, tv = half * (1 - this.pad / (this.el.clientHeight || 1));
       const f = new T.Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)), r = new T.Vector3(Math.cos(az), 0, -Math.sin(az)), u = new T.Vector3().crossVectors(r, f);
       let d = 2.4; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const q = new T.Vector3(x, y, z).sub(c), z1 = q.dot(f); d = Math.max(d, Math.abs(q.dot(r)) / th - z1, Math.abs(q.dot(u)) / tv - z1); }
       this.want = { dist: d, target: c, el, az }; if (now) { v.dist = d; v.target.copy(c); v.cel = el; v.caz = az; }
@@ -4294,9 +4574,9 @@ function makeStage3D(T) {
     moveTo(x, z) { const p = this.robot.root.position; p.x = x; p.z = z; this.dust(); }
     clearMarks() { for (const m of [...this.marks.children]) this.marks.remove(m); for (const g of this.gates) g.arm.rotation.x = 0; }
     mark(n, x, z) {
-      if (this.noMarks) return;
+      if (this.noMarks) return; const old = this.marks.children.find(m => m.userData.at === `${x},${z}`); if (old) this.marks.remove(old); // one number on a square
       const map = once('mark' + n, () => words((c, W, H) => { c.fillStyle = '#1d2558'; c.font = '800 150px "Shantell Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, W / 2, H * 0.7); }));
-      const m = new T.Mesh(new T.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(x + 0.25, 0.06, z + 0.26); this.marks.add(m);
+      const m = new T.Mesh(new T.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map, transparent: true })); m.position.set(x + 0.25, 0.062, z + 0.26); m.userData.at = `${x},${z}`; this.marks.add(m);
       this.tween(420, (e, k) => m.scale.setScalar(Math.max(0.01, boing(k))));
     }
 
@@ -4378,7 +4658,7 @@ function makeStage3D(T) {
       k.hot = 0.9; r.look = 0.9; const m = this.sign(word, 0.42), w = m.scale.x / m.scale.y, a = new T.Vector3(k.x, k.y, k.z), b = new T.Vector3(p.x + 0.2, 1.75, p.z); this.s.add(m);
       await this.tween(760, (e, q) => { m.position.lerpVectors(a, b, e); m.position.y += Math.sin(q * Math.PI) * 0.4; const h = 0.42 * Math.min(1, q * 6, (1 - q) * 5 + 0.05); m.scale.set(h * w, h, 1); if (q === 1) this.s.remove(m); }); if (era !== this.era) return; r.look = 0; r.kick(1.4); await this.wait(80);
     }
-    async stand(sec) { const r = this.robot, era = this.era; for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); r.look = k % 2 ? -0.9 : 0.9; await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } r.look = 0; }
+    async stand(sec) { const r = this.robot, era = this.era; if (this.here.desk && sec < 1) return this.wait(sec * 760); for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); r.look = k % 2 ? -0.9 : 0.9; await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } r.look = 0; }
     async grab(a) {
       const r = this.robot, p = r.root.position, era = this.era, q = a.grab && this.here.kit.pins.get(`${a.x + this.offset.x},${a.z + this.offset.z}`); r.kick(-1.8);
       if (!q) { this.sound('empty'); r.look = 0.8; await this.wait(170); r.look = -0.8; await this.wait(170); r.look = 0; return; }
@@ -4454,56 +4734,62 @@ function makeStage3D(T) {
 <script>
 // ===== The same road as a flat picture, for devices without 3D =====
 class StageFlat extends StageBase {
-  constructor() { super(); this.svg = document.createElement('div'); this.svg.className = 'flat'; this.el.append(this.svg); this.svg.addEventListener('click', () => this.onTap?.()); this.pops = []; this.view = { x: 0, y: 0, w: 400, h: 300 }; this.bot = { x: 0, z: 0, dy: 0, a: 0, k: 1, sq: 0 }; }
+  constructor() { super(); this.svg = document.createElement('div'); this.svg.className = 'flat'; this.el.append(this.svg); this.svg.addEventListener('click', () => { if (!this.hand) this.onTap?.(); }); this.svg.style.touchAction = 'pinch-zoom'; this.high = { S: 1.1 }; this.grip(this.svg); this.pops = []; this.view = { x: 0, y: 0, w: 400, h: 300 }; this.bot = { x: 0, z: 0, dy: 0, a: 0, k: 1, sq: 0 }; }
   setParts(got) { this.got = new Set(got); if (this.levels) this.draw(); }
-  load(levels, { mode = 'road', at = 0 } = {}) { this.settle(); this.hush(); this.levels = levels; this.layout(); this.pops = []; for (const l of levels) Object.assign(l.kit, { gone: new Set(), lit: new Set(), dots: new Map(), now: (l.lights || ['green'])[0], book: l.book ? { name: Object.keys(l.files || {})[0] || 'Logbook', text: Object.values(l.files || {})[0] || '', mark: -1 } : null }); this.marks = []; this.opened = new Set(); this.enter(at); this.draw(); this.frameOn(mode === 'road' ? 'level' : mode, at, true); }
+  load(levels, { mode = 'road', at = 0, glide = false } = {}) { this.settle(); this.fresh = this.finger = null; this.hush(); this.levels = levels; this.layout(); this.pops = []; for (const l of levels) Object.assign(l.kit, { gone: new Set(), lit: new Set(), dots: new Map(), now: (l.lights || ['green'])[0], book: l.book ? { name: (l.page || Object.keys(l.files || {}))[0] || 'Logbook', text: l.page ? l.page[1] : Object.values(l.files || {})[0] || '', mark: -1 } : null }); this.marks = []; this.opened = new Set(); this.enter(at); this.draw(); this.frameOn(mode === 'road' ? 'level' : mode, at, !glide); }
   enter(i) { const l = this.here = this.levels[i]; this.offset = l.offset; this.noMarks = !!(l.river || l.maze); this.streak = 0; this.picked = 0; this.seen = null; this.put(l.start.x, l.start.z, l.dirIndex); }
   put(x, z, dir) { Object.assign(this.bot, { x: x + this.offset.x, z: z + this.offset.z, dir, dy: 0, a: 0, k: 1, sq: 0, sv: 0, turning: null, afloat: false, stars: 0 }); this.listening = false; }
   spot() { return { x: this.bot.x, z: this.bot.z }; }
   moveTo(x, z) { const b = this.bot; b.way = (b.way || 0) + Math.hypot(x - b.x, z - b.z); b.x = x; b.z = z; }
-  mark(n, x, z) { if (!this.noMarks) { this.marks.push({ x, z, n }); this.draw(); } }
+  mark(n, x, z) { if (!this.noMarks) { this.marks = this.marks.filter(m => m.x !== x || m.z !== z); this.marks.push({ x, z, n }); this.draw(); } }
+  // Building a desk: where the finger is, and what has changed
+  groundAt(X, Y, h = 0) { const r = this.svg.getBoundingClientRect(), v = this.view, k = Math.min(r.width / v.w, r.height / v.h); return { x: ((X - r.left - r.width / 2) / k + v.x + v.w / 2) / 60 - 0.5, z: ((Y - r.top - r.height / 2) / k + v.y + v.h / 2) / 60 - 0.5 + h }; }
+  point(q) { this.finger = q; const f = this.svg.querySelector('.finger'); if (f) { f.style.display = q ? '' : 'none'; if (q) f.setAttribute('transform', `translate(${(q.x + this.offset.x) * 60} ${(q.z + this.offset.z) * 60})`); } }
+  redraw(l, all) { this.fresh = all.length === 1 ? `${all[0].x + l.offset.x},${all[0].z + l.offset.z}` : null; this.draw(); this.fresh = null; this.point(this.finger); }
+  nudge() { this.bot.sv = -3; }
   draw() {
-    const S = 60, out = [], tile = (x, z, c) => `<rect x="${x * S + 3}" y="${z * S + 3}" width="54" height="54" rx="9" fill="${c}" stroke="var(--ol)" stroke-width="2.5"/>`;
+    const S = 60, out = [];
     this.levels.forEach((l, i) => {
-      const { x: ox, z: oz } = l.offset, far = [];
-      if (i) { const q = this.levels[i - 1]; out.push(tile(q.offset.x + q.end.x + 1, q.offset.z + q.end.z, 'var(--road)')); }
+      const { x: ox, z: oz } = l.offset, far = [], up = [];
+      if (i) { const q = this.levels[i - 1]; out.push(tileSVG((q.offset.x + q.end.x + 1) * S, (q.offset.z + q.end.z) * S)); }
+      if (l.grid) for (let z = 0; z < l.map.length; z++) for (let x = 0; x < l.w; x++) out.push(`<rect x="${(x + ox) * S + 4}" y="${(z + oz) * S + 4}" width="52" height="52" rx="9" fill="#fff" stroke="#9db4ec" stroke-width="2" stroke-dasharray="6 6"/>`);
       l.map.forEach((row, z) => [...row].forEach((c, x) => {
-        if (c === ' ') return; const X = x + ox, Z = z + oz, px = X * S, pz = Z * S, k = `${X},${Z}`;
-        if ('Xlt'.includes(c)) { out.push(c === 'X' ? this.brick(px, pz, X * 3 + Z * 7) : c === 'l' ? this.lampOf(px, pz, l.kit.lit.has(k)) : this.thingOf(px, pz, (l.things || [])[far.push(k) - 1])); return; }
-        if (c === '=') out.push(`<rect x="${px - 0.5}" y="${pz - 70}" width="${S + 1}" height="200" fill="#2b41cf"/><rect x="${px}" y="${pz + 8}" width="${S}" height="44" fill="#f3c68a" stroke="var(--ol)" stroke-width="2.5"/>`); else out.push(tile(X, Z, 'var(--road)'));
-        if (c === '#') out.push(`<rect x="${px + 9}" y="${pz + 14}" width="42" height="30" rx="7" fill="#ff9db4" stroke="var(--ol)" stroke-width="3"/><rect x="${px + 26}" y="${pz + 13}" width="18" height="32" fill="#4a7df0" stroke="var(--ol)" stroke-width="3"/>`);
-        if (c === 'F' || c === 'E') out.push(`<path d="M${px + 46} ${pz + 48}V${pz + 4}l-24 9 24 9" fill="#ee4650" stroke="var(--ol)" stroke-width="3" stroke-linejoin="round"/>`);
-        if (c === 'o' && !l.kit.gone.has(k)) out.push(`<path d="M${px + 45} ${pz + 40}V${pz + 52}" stroke="var(--ol)" stroke-width="3"/><circle cx="${px + 45}" cy="${pz + 36}" r="9" fill="${['#ee4650', '#2f9df4', '#42c26b'][(X + Z) % 3]}" stroke="var(--ol)" stroke-width="3"/>`);
-        if (c === 'L') out.push(`<rect x="${px + 9}" y="${pz + 6}" width="4" height="48" fill="#fff"/><path d="M${px + 30} ${pz + 2}V${pz - 22}" stroke="var(--ol)" stroke-width="6"/><rect x="${px + 15}" y="${pz - 66}" width="30" height="48" rx="8" fill="#36418f" stroke="var(--ol)" stroke-width="3"/><circle cx="${px + 30}" cy="${pz - 53}" r="8" fill="${l.kit.now === 'red' ? '#ff3b4a' : '#6d3355'}"/><circle cx="${px + 30}" cy="${pz - 32}" r="8" fill="${l.kit.now === 'red' ? '#2a5d62' : '#2ee67d'}"/>`);
-        if (c === 'A') out.push(`<path d="M-20 -6H4V-15L23 0L4 15V6H-20Z" transform="translate(${px + 30} ${pz + 30}) rotate(${l.arrow === 'right' ? 90 : -90})" fill="#2541c4"/>`);
-        if (c === 'p') out.push(`<circle cx="${px + 30}" cy="${pz - 12}" r="9" fill="#ee4650" stroke="var(--ol)" stroke-width="3"/>`);
-        if (c === 'G') out.push(`<path class="arm" data-g="${X},${Z}" d="M${px + 30} ${pz}V${this.opened.has(X + ',' + Z) ? pz + 6 : pz + S}" stroke="#ee4650" stroke-width="8" stroke-linecap="round"/>`);
+        if (c === ' ') return; const X = x + ox, Z = z + oz, px = X * S, pz = Z * S, k = `${X},${Z}`, thing = c === 't' ? (l.things || [])[far.push(k) - 1] : undefined;
+        if (c === '~') { out.push(squareSVG(c, px, pz, { right: row[x + 1] === c, down: (l.map[z + 1] || '')[x] === c })); return; }
+        if (c === '=') out.push(`<rect x="${px - 0.5}" y="${pz - 70}" width="${S + 1}" height="200" fill="#2b41cf"/><rect x="${px}" y="${pz + 8}" width="${S}" height="44" fill="#f3c68a" stroke="var(--ol)" stroke-width="2.5"/>`); else if (!/[Xlt1-6]/.test(c)) out.push(tileSVG(px, pz));
+        if (c !== 'o' || !l.kit.gone.has(k)) up.push(`<g${this.fresh === k ? ` class="fresh" style="transform-origin:${px + 30}px ${pz + 30}px"` : ''}>${squareSVG(c, px, pz, { name: thing, on: l.kit.lit.has(k), now: l.kit.now, small: l.desk, n: c === 'X' ? X * 3 + Z * 7 : X + Z })}</g>`);
+        if (c === 'A') up.push(`<path d="M-20 -6H4V-15L23 0L4 15V6H-20Z" transform="translate(${px + 30} ${pz + 30}) rotate(${l.arrow === 'right' ? 90 : -90})" fill="#2541c4"/>`);
+        if (c === 'p') up.push(`<circle cx="${px + 30}" cy="${pz - 12}" r="9" fill="#ee4650" stroke="var(--ol)" stroke-width="3"/>`);
+        if (c === 'G') up.push(`<path class="arm" data-g="${X},${Z}" d="M${px + 30} ${pz}V${this.opened.has(X + ',' + Z) ? pz + 6 : pz + S}" stroke="#ee4650" stroke-width="8" stroke-linecap="round"/>`);
       }));
+      out.push(...up); // things stand on the road, not under the next square
       const px = (l.start.x + ox) * S, pz = (l.start.z + oz) * S;
-      if (l.signal) out.push(`<g fill="none" stroke="var(--ol)" stroke-width="4" stroke-linejoin="round"><path d="M${px + 130} ${pz - 14}L${px + 155} ${pz - 108}L${px + 180} ${pz - 14}M${px + 138} ${pz - 42}H${px + 172}M${px + 146} ${pz - 74}H${px + 164}" stroke="#ee4650"/><circle cx="${px + 155}" cy="${pz - 112}" r="7" fill="#ffc83a"/></g>`);
+      if (l.desk) { for (const [what, x, y] of this.behind(l)) out.push(what === 'screen' ? this.screenOf(l, x, y) : what === 'book' ? this.bookOf(l.kit.book, x, y) : this.towerOf(x, y)); return; }
+      if (l.signal) out.push(this.towerOf(px + 125, pz - 119));
       if (l.kit.book) out.push(this.bookOf(l.kit.book, ...(l.book === 'road' ? [(ox + l.w / 2) * S - 90, oz * S - 142] : [px + 76, pz - 108])));
       if (l.screen) out.push(this.screenOf(l, px + 70, pz - 128));
       if (l.sill) out.push(`<rect x="${(l.end.x + ox) * S - 90}" y="${pz - 150}" width="190" height="126" rx="6" fill="#7cc9ff" stroke="#fff" stroke-width="12"/><rect x="${(l.end.x + ox) * S - 96}" y="${pz - 156}" width="202" height="138" rx="8" fill="none" stroke="var(--ol)" stroke-width="3"/><circle cx="${(l.end.x + ox) * S + 66}" cy="${pz - 118}" r="13" fill="#ffe04a"/>`);
     });
-    this.svg.innerHTML = `<svg class="board"><g>${out.join('')}</g><g class="marks">${this.marks.map(m => `<text x="${m.x * S + 45}" y="${m.z * S + 51}">${m.n}</text>`).join('')}</g><g class="me"><path class="nose" d="M26 0L14 -9V9Z"/><g class="body"><svg x="-38" y="-80" width="76" height="85" viewBox="0 0 420 470">${robotSVG(this.got).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><g class="stars">${'<path d="M0 -8L2.4 -2.6L8 -2.4L3.6 1.2L5 7L0 3.8L-5 7L-3.6 1.2L-8 -2.4L-2.4 -2.6Z"/>'.repeat(4)}</g></g></g><g class="air"></g></svg>`;
+    this.svg.innerHTML = `<svg class="board"><g>${out.join('')}</g><g class="finger" style="display:none"><rect x="1" y="1" width="58" height="58" rx="11" fill="none" stroke="var(--pen)" stroke-width="5"/></g><g class="marks">${this.marks.map(m => `<text x="${m.x * S + 45}" y="${m.z * S + 51}">${m.n}</text>`).join('')}</g><g class="me"><path class="nose" d="M26 0L14 -9V9Z"/><g class="body"><svg x="-38" y="-80" width="76" height="85" viewBox="0 0 420 470">${robotSVG(this.got).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><g class="stars">${'<path d="M0 -8L2.4 -2.6L8 -2.4L3.6 1.2L5 7L0 3.8L-5 7L-3.6 1.2L-8 -2.4L-2.4 -2.6Z"/>'.repeat(4)}</g></g></g><g class="air"></g></svg>`;
     this.board = this.svg.querySelector('.board'); this.me = this.svg.querySelector('.me'); this.air = this.svg.querySelector('.air');
   }
-  brick(x, y, n) { const c = ['#ee4650', '#ffc83a', '#2f9df4', '#42c26b', '#ff8a2a'][Math.abs(n) % 5]; return `<rect x="${x + 1.5}" y="${y + 1.5}" width="57" height="57" rx="5" fill="${c}" stroke="var(--ol)" stroke-width="3"/><circle cx="${x + 30}" cy="${y + 30}" r="15" fill="${c}" stroke="var(--ol)" stroke-width="2.5"/>`; }
-  lampOf(x, y, on) { return `${on ? `<circle cx="${x + 30}" cy="${y + 22}" r="27" fill="#ffe97a" opacity=".85"/>` : ''}<path d="M${x + 30} ${y + 54}V${y + 28}M${x + 19} ${y + 54}H${x + 41}" stroke="var(--ol)" stroke-width="5" stroke-linecap="round"/><circle cx="${x + 30}" cy="${y + 21}" r="11" fill="${on ? '#ffd21f' : '#8790bd'}" stroke="var(--ol)" stroke-width="3"/>`; }
-  thingOf(x, y, name) {
-    const o = 'stroke="var(--ol)" stroke-width="3" stroke-linejoin="round"', c = [x + 30, y + 30];
-    return { flower: `<path d="M${c[0]} ${c[1]}V${y + 56}" stroke="#42c26b" stroke-width="5"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${c[0] + Math.cos(i * 1.257) * 11}" cy="${y + 22 + Math.sin(i * 1.257) * 11}" r="8" fill="#ff7fa8" ${o}/>`).join('')}<circle cx="${c[0]}" cy="${y + 22}" r="6" fill="#ffc83a"/>`,
-      dice: `<rect x="${x + 14}" y="${y + 14}" width="32" height="32" rx="6" fill="#fff" ${o}/><circle cx="${x + 22}" cy="${y + 22}" r="3.5"/><circle cx="${x + 30}" cy="${y + 30}" r="3.5"/><circle cx="${x + 38}" cy="${y + 38}" r="3.5"/>`,
-      leaf: `<path d="M${x + 14} ${y + 48}Q${x + 10} ${y + 12} ${x + 48} ${y + 12}Q${x + 48} ${y + 48} ${x + 14} ${y + 48}Z" fill="#42c26b" ${o}/><path d="M${x + 14} ${y + 48}L${x + 38} ${y + 22}" ${o}/>`, coin: `<circle cx="${c[0]}" cy="${c[1]}" r="18" fill="#ffc83a" ${o}/><circle cx="${c[0]}" cy="${c[1]}" r="10" fill="none" stroke="#e79a12" stroke-width="4"/>`,
-      candy: `<path d="M${x + 18} ${y + 30}L${x + 5} ${y + 20}V${y + 40}ZM${x + 42} ${y + 30}L${x + 55} ${y + 20}V${y + 40}Z" fill="#ff7fa8" ${o}/><circle cx="${c[0]}" cy="${c[1]}" r="14" fill="#ff8a2a" ${o}/>`, button: `<circle cx="${c[0]}" cy="${c[1]}" r="18" fill="#19b6ad" ${o}/>${[[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([a, b]) => `<circle cx="${c[0] + a}" cy="${c[1] + b}" r="2.6"/>`).join('')}` }[name] || `<ellipse cx="${c[0]}" cy="${y + 38}" rx="18" ry="13" fill="#9aa3c7" ${o}/>`;
+  // Behind the road of a desk: the big screen in the middle, the logbook on its left, the radio tower on the right. [what, x, y, width, height]
+  behind(l) {
+    const x = l.offset.x * 60, y = l.offset.z * 60, w = l.w * 60, one = l.w === 1 && l.map.length === 1, W = Pascal.SCREEN[0] * 21 + 30, H = Pascal.SCREEN[1] * 21 + 28, all = []; let a = x, b = x + w;
+    const put = (what, px, py, pw, ph) => { all.push([what, px, py, pw, ph]); a = Math.min(a, px); b = Math.max(b, px + pw); };
+    if (l.screen) put('screen', one ? x + 70 : x + w / 2 - W / 2, one ? y - 128 : y - H - 12, W, H);
+    if (l.book) put('book', l.screen ? a - 196 : one ? x + 76 : x + w / 2 - 90, one ? y - 108 : y - 132, 180, 116);
+    if (l.signal) put('tower', b + 14, y - 100, 60, 112);
+    return all;
   }
+  towerOf(x, y) { return `<g fill="none" stroke="var(--ol)" stroke-width="4" stroke-linejoin="round"><path d="M${x + 5} ${y + 105}L${x + 30} ${y + 11}L${x + 55} ${y + 105}M${x + 13} ${y + 77}H${x + 47}M${x + 21} ${y + 45}H${x + 39}" stroke="#ee4650"/><circle cx="${x + 30}" cy="${y + 7}" r="7" fill="#ffc83a"/></g>`; }
   bookOf(k, x, y) {
     const all = k.text.split('\n'); if (!all[all.length - 1]) all.pop(); const from = Math.max(0, Math.min(k.mark >= 0 ? k.mark - 2 : Infinity, all.length - 5)), t = (s, i, c, b) => `<text x="${x + 14}" y="${y + 20 + i * 18}" style="font:${b} 13px var(--head)" fill="${c}">${String(s).slice(0, 22).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`;
     return `<rect x="${x}" y="${y}" width="180" height="116" rx="7" fill="#fff" stroke="var(--ol)" stroke-width="3"/><path d="M${x + 8} ${y}V${y + 116}" stroke="#d42c38" stroke-width="2"/>${k.mark >= from && k.mark >= 0 ? `<rect x="${x + 11}" y="${y + 25 + (k.mark - from) * 18}" width="165" height="17" fill="#ffe04a"/>` : ''}${t(k.name, 0, '#2541c4', 800)}${all.slice(from, from + 5).map((s, i) => t(s, i + 1, '#1d2558', 600)).join('')}`;
   }
   screenOf(l, x, y) {
     const [cols, rows] = Pascal.SCREEN, P = 21, want = l.picture ? dotsOf(l.picture) : new Map(), n = (t, a, b) => `<text x="${a}" y="${b}" style="font:800 11px var(--head)" text-anchor="middle" fill="#c9d4ff">${t}</text>`; let s = `<rect x="${x}" y="${y}" width="${cols * P + 30}" height="${rows * P + 28}" rx="9" fill="#141b4d" stroke="var(--ol)" stroke-width="4"/>`;
-    for (let a = 1; a <= cols; a++) { s += n(a, x + 14 + a * P, y + 15); for (let b = 1; b <= rows; b++) { if (a === 1) s += n(b, x + 13, y + 15 + b * P); const c = l.kit.dots.get(`${a},${b}`), w = want.get(`${a},${b}`); s += `<circle cx="${x + 14 + a * P}" cy="${y + 11 + b * P}" r="8" fill="${c ? Pascal.COLORS[c] : '#273070'}" ${w && !c ? `stroke="${Pascal.COLORS[w]}" stroke-width="2.5"` : ''}/>`; } }
+    for (let a = 1; a <= cols; a++) { s += n(a, x + 14 + a * P, y + 15); for (let b = 1; b <= rows; b++) { if (a === 1) s += n(b, x + 13, y + 15 + b * P); const c = l.kit.dots.get(`${a},${b}`), w = want.get(`${a},${b}`); s += `<circle data-d="${a},${b}" cx="${x + 14 + a * P}" cy="${y + 11 + b * P}" r="8" fill="${c ? Pascal.COLORS[c] : '#273070'}" ${w && !c ? `stroke="${Pascal.COLORS[w]}" stroke-width="2.5"` : ''}/>`; } }
     return s;
   }
   // What the robot does with lights, pins, lamps, the logbook and the screen
@@ -4511,11 +4797,15 @@ class StageFlat extends StageBase {
   key(a) { return `${a.x + this.offset.x},${a.z + this.offset.z}`; }
   async pop(text) { const p = { text, x: this.bot.x, z: this.bot.z, k: 0 }; this.pops.push(p); await this.tween(650, (e, k) => { p.k = k; if (k === 1) this.pops.splice(this.pops.indexOf(p), 1); }); }
   async peek(name, value) { const b = this.bot, again = this.seen === name; this.seen = name; if (name === 'cango') return this.wait(50); if (name === 'signal') { this.sound('radio', value); if (value) this.pop(value); return this.wait(700); } if (!again) this.sound('look'); await this.tween(again ? 110 : 330, (e, k) => { b.a = Math.sin(k * Math.PI) * 6; }); }
-  async stand(sec) { const era = this.era; for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } }
+  async stand(sec) { const era = this.era; if (this.here.desk && sec < 1) return this.wait(sec * 760); for (let left = sec, k = 0; left > 0.01; left--, k++) { this.sound('tick', k); await this.wait(Math.min(1, left) * 760); if (era !== this.era) return; } }
   async grab(a) { this.bot.sv = -3; if (!a.grab) { this.sound('empty'); return this.wait(320); } this.sound('grab', ++this.picked); this.here.kit.gone.add(this.key(a)); this.draw(); this.pop(this.picked); await this.wait(360); }
   async press(a) { const b = this.bot, dx = DX[b.dir], dz = DZ[b.dir], x = b.x, z = b.z; await this.tween(320, (e, k) => { const f = 0.24 * Math.sin(k * Math.PI); b.x = x + dx * f; b.z = z + dz * f; }); this.sound(a.press ? 'lamp' : 'click', a.on ? a.lit : 0); if (a.press) { const s = this.here.kit.lit, k = this.key(a); if (a.on) s.add(k); else s.delete(k); this.draw(); } }
-  async dot({ x, y, c }) { const d = this.here.kit.dots; if (Pascal.COLORS[c]) d.set(`${x},${y}`, c); else d.delete(`${x},${y}`); this.sound('dot', x + y); this.draw(); await this.wait(d.size > 14 ? 34 : 170); }
-  async pen() { this.bot.sv = 1.5; this.sound('pen'); await this.wait(200); }
+  async dot({ x, y, c }) { // the lamp of the screen changes, the rest of the picture stays
+    const d = this.here.kit.dots, id = `${x},${y}`, ink = Pascal.COLORS[c]; if (ink) d.set(id, c); else d.delete(id);
+    if (this.here.picture) this.draw(); else this.svg.querySelector(`[data-d="${id}"]`)?.setAttribute('fill', ink || '#273070'); if (this.calmly(90)) this.sound('dot', x + y); await this.pace(d.size <= 14);
+  }
+  async clear() { const d = this.here.kit.dots; for (const id of d.keys()) this.svg.querySelector(`[data-d="${id}"]`)?.setAttribute('fill', '#273070'); d.clear(); }
+  async pen(c) { const k = this.here.kit; if (this.here.desk) { if (k.pen !== c && this.calmly(500)) this.sound('pen'); k.pen = c; return; } this.bot.sv = 1.5; this.sound('pen'); await this.wait(200); }
   async book(e) {
     const k = this.here?.kit.book; if (!k) return; const old = k.name === e.name ? k.text : ''; k.name = e.name; k.mark = -1;
     if (e.book === 'read') { k.text = this.whole ?? e.text; k.mark = e.n; } else { k.text = e.book === 'write' ? old + e.text : e.text; if (e.book !== 'write') this.whole = e.book === 'reset' ? e.text : undefined; }
@@ -4524,11 +4814,12 @@ class StageFlat extends StageBase {
   async fly() { if (this.leaving) return this.flyAway(); const b = this.bot; this.sound('fly'); await this.tween(2200, (e, k) => { b.dy = -95 * Math.sin(Math.min(1, k * 1.7) * Math.PI / 2) * (k > 0.72 ? 1 - Math.pow((k - 0.72) / 0.28, 2) : 1); b.a = Math.sin(k * 12) * 6 * (1 - k); }, k => k); b.dy = 0; b.a = 0; b.sv = -3; }
   frameOn(what, at = 0, now) {
     this.framing = [what, at]; const S = 60, l = this.levels[at], b = this.bot;
-    this.want = what === 'level' ? this.area(l) : what === 'robot' || what === 'home' ? { x: b.x * S - 60, y: b.z * S - 80, w: 180, h: 150 } : { x: b.x * S - 150, y: b.z * S - 130, w: 360, h: 260 };
+    this.want = what === 'build' ? { x: l.offset.x * S - 12, y: l.offset.z * S - 30, w: l.w * S + 24, h: l.map.length * S + 42 } : what === 'level' ? this.area(l) : what === 'robot' || what === 'home' ? { x: b.x * S - 60, y: b.z * S - 80, w: 180, h: 150 } : { x: b.x * S - 150, y: b.z * S - 130, w: 360, h: 260 };
     this.want.h /= Math.max(0.35, 1 - this.pad / (this.el.clientHeight || 1));
     if (now) this.view = { ...this.want };
   }
   area(l) { // the map and what stands around it
+    if (l.desk) { const X = l.offset.x * 60, Y = l.offset.z * 60, all = this.behind(l), a = Math.min(X, ...all.map(q => q[1])) - 24, b = Math.min(Y - 60, ...all.map(q => q[2])) - 14, c = Math.max(X + l.w * 60, ...all.map(q => q[1] + q[3])) + 24; return { x: a, y: b, w: c - a, h: Y + l.map.length * 60 + 22 - b }; }
     const S = 60, up = l.sill ? 100 : l.signal ? 70 : l.book === 'road' ? 110 : l.book || l.screen ? 60 : /L/.test(l.map[0]) ? 30 : l.river ? 20 : 0, more = l.screen ? 300 : l.book && l.book !== 'road' ? 70 : 0;
     return { x: l.offset.x * S - 40, y: l.offset.z * S - 80 - up, w: l.w * S + 80 + more, h: l.map.length * S + 110 + up + (l.river ? 30 : 0) };
   }
@@ -4571,7 +4862,7 @@ class StageFlat extends StageBase {
 }
 </script>
 <script>
-// ===== The page: home, lessons, projects, warm-up, Big Run =====
+// ===== The page: home, lessons, projects, warm-up, Big Run, sandbox =====
 {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4604,22 +4895,22 @@ class StageFlat extends StageBase {
   // ---------- progress ----------
   // Saved in this browser at once; if the page is open in a Claude account, also there, so all devices share one robot.
   const KEY = 'robot-road-1', ALL = 'robot-road-all';
-  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot } });
+  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot }, desks: Object.fromEntries(Object.entries(s?.desks || {}).filter(([, k]) => k?.gone || goodDesk(k))) });
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage here: play without saving */ } };
   const canon = v => v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => k + ':' + canon(v[k])).join()}}` : JSON.stringify(v);
   let state = clean(read(KEY)), openAll = read(ALL) === true;
   function merge(a, b) { // epoch grows when somebody starts over
-    if (a.epoch !== b.epoch) return clean(a.epoch > b.epoch ? a : b);
-    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; };
+    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; }, desks = newer(a.desks, b.desks);
+    if (a.epoch !== b.epoch) return clean({ ...(a.epoch > b.epoch ? a : b), desks }); // the desks of the sandbox stay
     const at = { ...a.at }; for (const [k, v] of Object.entries(b.at)) at[k] = Math.max(at[k] ?? 0, v);
-    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot });
+    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot, desks });
   }
   let cloud = null, timer = 0;
   function save() { write(KEY, state); clearTimeout(timer); timer = setTimeout(push, 1500); }
   async function push() {
     if (!cloud || cloud.busy || cloud.off) return;
-    const now = canon(state), empty = !state.epoch && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length;
+    const now = canon(state), empty = !state.epoch && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length && !Object.keys(state.desks).length;
     if (empty || now === cloud.last) return;
     cloud.busy = true;
     try { await cloud.ref.set(clean(state)); cloud.last = now; } catch { cloud.off = true; }
@@ -4640,7 +4931,7 @@ class StageFlat extends StageBase {
         if (remote) state = merge(state, remote);
         write(KEY, state);
         if (canon(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
-        if (key() !== before && view === 'home') home();
+        if (key() !== before && view === 'home') home(); else if (view === 'sandbox' && !run) sandbox.wake?.();
         saved();
       }, () => { cloud = null; saved(); });
     } catch { cloud = null; }
@@ -4650,9 +4941,21 @@ class StageFlat extends StageBase {
   const current = () => STEPS.find(s => !done(s.id));
   const unlocked = s => openAll || done(s.id) || STEPS.slice(0, STEPS.indexOf(s)).every(x => done(x.id));
 
-  // Files the robot keeps until the next lesson, and the toolboxes of the child (name.pas)
+  // Files the robot keeps until the next lesson, and the toolboxes of the child (name.pas). What the sandbox writes is kept under my-…, so that no lesson breaks
   const keepFiles = (files, only) => { for (const [k, text] of Object.entries(files)) if (!only || only === k) state.disk = { ...state.disk, [k]: { s: text.split('\n').slice(-40).join('\n').slice(-3000), t: Date.now() } }; };
-  const disk = () => Object.fromEntries(Object.entries(state.disk).filter(([k]) => !k.endsWith('.pas')).map(([k, f]) => [k, f.s]));
+  const mine = k => k.startsWith('my-'), disk = () => Object.fromEntries(Object.entries(state.disk).filter(([k]) => !k.endsWith('.pas') && !mine(k)).map(([k, f]) => [k, f.s]));
+  // Everything a program of the sandbox can open: files and toolboxes of the lessons, and over them its own ones
+  function myDisk() {
+    const boxes = {}, files = {}, all = Object.entries(state.disk);
+    for (const [k, f] of [...all.filter(x => !mine(x[0])), ...all.filter(x => mine(x[0]))]) { const name = f.f || k; if (/\.pas$/i.test(name)) boxes[name.slice(0, -4).toLowerCase()] = f.s; else files[name] = f.s; }
+    return { boxes, files };
+  }
+  function keepMine(files) {
+    const old = myDisk().files; let all = { ...state.disk }, n = 0;
+    for (const [name, text] of Object.entries(files)) if (old[name] !== text) { const box = /\.pas$/i.test(name); all['my-' + name.replace(/[^\w.-]/g, '_').slice(0, 60)] = { f: name.slice(0, 60), s: box ? text : text.split('\n').slice(-300).join('\n').slice(-6000), t: Date.now() + n++ }; }
+    if (!n) return; const own = Object.keys(all).filter(mine).sort((a, b) => all[b].t - all[a].t); for (const k of own.slice(40)) delete all[k]; // the oldest ones go
+    state.disk = all; save();
+  }
   function levelFor(r, v) { const l = levelOf(r, v, disk()); if (l.units) l.units = Object.fromEntries(Object.entries(l.units).map(([k, src]) => [k, state.disk[k + '.pas']?.s || src])); return l; }
 
   // ---------- memory cards ----------
@@ -4704,7 +5007,7 @@ class StageFlat extends StageBase {
     }
     const box = $('.lesson'), work = $('#work');
     if (box && work) {
-      const narrow = NARROW.matches, keys = app.classList.contains('typing'), running = app.classList.contains('running'), all = box.clientHeight, gap = parseFloat(getComputedStyle(work).rowGap) || 10;
+      const narrow = NARROW.matches, building = app.classList.contains('building'), keys = app.classList.contains('typing'), running = app.classList.contains('running'), all = box.clientHeight, gap = parseFloat(getComputedStyle(work).rowGap) || 10;
       const page = $('#page'), code = $('#ed'), kids = [...work.children].filter(c => c.offsetHeight && c !== page), sample = work.querySelector('.sample')?.offsetHeight ? need.sample : 0, own = Math.max(4, need.sample, need.code) + 1;
       const rest = kids.reduce((h, c) => h + (c.matches('.sample,.ed') ? 0 : c.offsetHeight), gap * (kids.length - 1)) + (code ? 22 : 0) + (sample ? 22 : 0) + (narrow ? gap : 0);
       // letters as big as the window allows; on a touch screen not under 16, or the browser zooms in
@@ -4718,7 +5021,7 @@ class StageFlat extends StageBase {
       if (!narrow) box.style.gridTemplateRows = ''; else if (keys) box.style.gridTemplateRows = 'auto minmax(0,1fr)'; else {
         const lines = !code ? 0 : own * row + (book ? 0 : sample * small), tight = rest + 3 * row + (sample && !book ? 2 * small : 0);
         const text = page && [...page.children].reduce((h, c) => h + c.offsetHeight + 12, 32 + gap);
-        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? 0.5 : need.look ? 0.4 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * 0.64))}px minmax(0,1fr)`;
+        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? (view === 'sandbox' ? 0.62 : 0.5) : need.look ? 0.4 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * (building ? 0.8 : 0.64)))}px minmax(0,1fr)`;
       }
     }
     room();
@@ -4738,19 +5041,23 @@ class StageFlat extends StageBase {
   // ---------- running a program ----------
   function logLine(t, who = '') { const u = $('#log'); if (!u) return; u.insertAdjacentHTML('beforeend', `<li class="${who}">${esc(t)}</li>`); while (u.children.length > 4) u.firstChild.remove(); }
   // Runs the child's program for real: the robot talks, listens, looks and drives, line by line.
-  async function perform(src, level, me, { answer, key, line }) {
-    const world = new World(level), res = { world, error: null, line: 0 }; let v, buf = '', ticks = 0, n = 0, lines = 0;
-    const speak = async t => { logLine(t); await stage.say(t, ++lines > 16 ? 200 : undefined); }; // a very long talk gets faster
+  // free: a program of the sandbox. It may run as long as it likes, the child stops it
+  async function perform(src, level, me, { answer, key, pressed, line, free }) {
+    const world = new World(level), res = { world, error: null, line: 0, did: 0 }; let v, buf = '', ticks = 0, n = 0, lines = 0;
+    const speak = async t => { logLine(t); await stage.say(t, ++lines > 80 ? 40 : lines > 16 ? 200 : undefined); }; // a very long talk gets faster
     try {
       const it = Pascal.compile(src, { units: level.units }).start({ files: world.files });
       for (let r = it.next(); !r.done; r = it.next(v)) {
         const e = r.value; v = undefined;
         if (me.over) return res;
-        if (e.tick) { if (++ticks > 900) throw new Pascal.PasError(e.line || res.line, 'The program never ends. The robot is tired!'); if (ticks % 30 === 0) await new Promise(q => setTimeout(q)); continue; }
-        if (++n > 400) throw new Pascal.PasError(e.line, 'The robot does this again and again and never stops.');
-        res.line = e.line; line(e.line);
+        if (e.tick) { if (++ticks > 900 && !free) throw new Pascal.PasError(e.line || res.line, 'The program never ends. The robot is tired!'); if (ticks === 1500) logLine('He counts and counts. Too long? Press Stop.'); if (ticks % 30 === 0) await new Promise(q => setTimeout(q)); continue; }
+        if (++n > 400 && !free) throw new Pascal.PasError(e.line, 'The robot does this again and again and never stops.');
+        if (free && n % 60 === 0) { await new Promise(q => setTimeout(q)); if (world.log.length > 5000) world.log.length = 0; if (world.out.length > 20000) world.out = world.out.slice(-2000); }
+        res.did++;
+        res.line = e.line; line(e.line, !!e.need);
         if (e.need === 'key') { n = 0; v = await key(world); if (me.over) return res; world.keys.push(v); continue; }
         if (e.need) { v = await answer(e); if (me.over) return res; world.hear(v); stage.hush(); buf = ''; continue; }
+        if (e.sense === 'keypressed') { v = await pressed(); if (me.over) return res; continue; }
         if (e.book) { await stage.book(e); if (me.over) return res; continue; }
         if (e.sense) { const at = e.sense === 'look' && world.beside(); v = world.sense(e.sense); await stage.peek(e.sense, v, at); if (me.over) return res; if (level.lights) stage.light(world.light); continue; }
         const a = world.act(e);
@@ -4764,25 +5071,29 @@ class StageFlat extends StageBase {
     return res;
   }
   // readKey: the keyboard, or buttons with the letters that stand in the program
-  function keyPad(me, src, mute) {
+  function keyPad(me, src, mute, free) {
     const box = $('#keys'), list = Pascal.letters(src), letters = list.length ? list : ['w', 'a', 's', 'd'], last = (src.match(/until\s+\w+\s*=\s*'(.)'/i) || [])[1], queue = []; let wait = null;
     const button = k => [...box.querySelectorAll('button')].find(b => b.dataset.k === k), flash = k => { const b = button(k); Sound.play('key'); if (!b) return; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); };
     const give = k => { flash(k); if (wait) { const w = wait; wait = null; w(k); } else if (queue.length < 3) queue.push(k); };
-    const typed = e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
+    const typed = e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
     const label = t => { const l = box.querySelector('span'); if (l.textContent !== t) l.textContent = t; }, show = () => { box.innerHTML = `<span></span><div>${letters.map(k => `<button data-k="${esc(k)}" class="${k === last ? 'last' : ''}" ${mute ? 'tabindex="-1"' : ''}>${esc(k)}</button>`).join('')}</div>`; box.hidden = false; $('#stage').classList.add('asking'); room(); if (mute) { label('These were your keys'); return; } document.activeElement?.blur?.(); box.onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); give(b.dataset.k); } }; addEventListener('keydown', typed); };
     const end = () => { removeEventListener('keydown', typed); box.hidden = true; box.innerHTML = ''; $('#stage')?.classList.remove('asking'); room(); };
-    return { flash, end, open: () => { if (box.hidden) show(); }, next(world) { this.open(); const there = world.atGoal && !world.pins.size && world.goal && last; label(there ? `He is at the flag! Finish with ${last}` : TOUCH.matches ? 'Steer him: tap a key' : 'Steer him: press a key'); if (queue.length) return Promise.resolve(queue.shift()); stage.listening = true; return new Promise(done => { wait = k => { stage.listening = false; done(k); }; me.stopAsk = () => { wait = null; stage.listening = false; done('q'); }; }); } };
+    return { flash, end, open: () => { if (box.hidden) show(); }, async pressed() { if (box.hidden) { show(); label(TOUCH.matches ? 'Tap a key' : 'Press a key'); } if (!queue.length) await stage.wait(1); return queue.length > 0; }, next(world) { this.open(); const there = world.atGoal && !world.pins.size && world.goal && last; label(there && !free ? `He is at the flag! Finish with ${last}` : `${free ? '' : 'Steer him: '}${TOUCH.matches ? 'tap' : 'press'} a key`.replace(/^./, c => c.toUpperCase())); if (queue.length) return Promise.resolve(queue.shift()); stage.listening = true; return new Promise(done => { wait = k => { stage.listening = false; done(k); }; me.stopAsk = () => { wait = null; stage.listening = false; done('q'); }; }); } };
   }
   function askChild(me) { // the robot waits for an answer
     return e => new Promise(done => {
       const f = $('#ask'), i = $('#reply'), num = e.need === 'integer';
       f.querySelector('label').textContent = e.bad !== undefined ? `“${e.bad.slice(0, 20)}” is not a number. Type a number:` : num ? 'The robot is listening. Type a number:' : e.need === 'enter' ? 'The robot is waiting. Press Answer.' : 'The robot is listening. Type your answer:';
-      stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); room(); i.focus({ preventScroll: true });
-      const end = v => { stage.listening = false; f.hidden = true; f.parentNode.classList.remove('asking'); room(); me.stopAsk = null; done(v); };
+      const keys = $('#keys'), play = !keys.hidden; keys.hidden = true; stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); room(); i.focus({ preventScroll: true });
+      const end = v => { stage.listening = false; f.hidden = true; keys.hidden = !play; f.parentNode.classList.toggle('asking', play); room(); me.stopAsk = null; done(v); };
       me.stopAsk = () => end('');
       f.onsubmit = q => { q.preventDefault(); end(i.value); };
     });
   }
+  // A mistake: the line gets red, and the page explains it
+  const failed = (title, text, line) => { ed.mark(line); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
+  const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; $('#keys').hidden = true; };
+  const STOPS = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], ink: ['Splash!', 'The robot fell into the ink.'] };
   function stopRun() { if (!run) return; run.over = true; run.stopAsk?.(); run = null; stage?.settle(); stage?.hush(); }
 
   // ---------- colors in the code ----------
@@ -4855,7 +5166,7 @@ class StageFlat extends StageBase {
   const sampleHTML = (sample, typed) => sample.split('\n').map((s, i) => { const f = typed ? follow(typed[i] || '', s) : { n: 0 }; return `<span class="got">${esc(s.slice(0, f.n))}</span>${f.bad ? `<span class="look">${esc(s[f.n] || ' ')}</span>${esc(s.slice(f.n + 1))}` : esc(s.slice(f.n))}`; }).join('\n');
 
   // ---------- home ----------
-  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party'); onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
+  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party', 'building'); if (stage) stage.hand = null; onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
   const roadLevel = ch => ({ ...levelOf(ch.project, state.runs[ch.n]?.v ?? ch.project.vary?.[2]), name: [`Stop ${ch.n}`, ch.stop], next: ch.n < CHAPTERS.length });
   let talkN = -1;
   function tapped() {
@@ -4885,9 +5196,9 @@ class StageFlat extends StageBase {
     const tile = ch => { const got = done(ch.project.id); return `<li><button class="${got ? 'done' : ''}" data-n="${ch.n}" aria-label="Chapter ${ch.n}: ${esc(ch.title)}"><i>${ch.n}</i>${partSVG(ch.part, got)}${got ? `<span class="tick">${TICK}</span>` : ''}</button></li>`; };
     app.innerHTML = `<header class="bar"><h1>Robot Road</h1>${know ? `<p class="score"><span><b>${know}</b> commands</span><span><b>${state.typed.toLocaleString('en-US')}</b> letters typed</span><span><b>${n}</b> of 10 parts</span></p>` : ''}<button class="quiet" id="grown">For parents</button></header>
       <section class="home">${stageHTML()}<div class="side">
-        <div class="go">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
+        <div class="go ${fresh ? 'fresh' : ''}">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
           ${now ? `<a class="btn" href="${now.href}">${fresh ? 'Start' : 'Next: ' + esc(now.p ? 'project ' + now.p.title : now.name)}</a>` : `<p class="hello">You did it! Ten chapters, ten projects, and the robot is real. He can fly, and you can write Pascal!</p>`}
-          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}</div>
+          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}<a class="btn line" href="#sandbox">Sandbox</a></div>
         <ol class="map" aria-label="Chapters">${CHAPTERS.map(tile).join('')}</ol><div class="ch" id="ch"></div></div></section>`;
     const all = CHAPTERS.length, i = Math.min(n, all - 1), at = Math.min(i, 2); // the stop where he stands and two stops behind him
     onStage(CHAPTERS.slice(i - at, i + 1).map(roadLevel), { mode: 'home', at }).then(ok => { if (ok && n >= all) { const l = stage.levels[at]; stage.put(l.end.x, l.end.z, 0); stage.frameOn('home', at, true); } });
@@ -4904,13 +5215,14 @@ class StageFlat extends StageBase {
     o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="For parents">${SHUT}<h2>For parents</h2>
       <p>Every program is typed by hand: pasting is switched off. Each command comes back in the warm-up after 1, 3, 7 and 16 days.</p>
       <p>All ten chapters are real Pascal. After the last one your child can go on in Free Pascal or Lazarus on a computer: everything works there too, only the robot and his commands live here.</p>
+      <p>In the sandbox nobody gives tasks. Your child builds a desk for the robot and writes any program.</p>
       <p>Lessons open one by one. To look at all of them now, open them here, on this device. Inside a lesson the three steps still open one after another.</p>
       <button class="btn line" id="all">${openAll ? 'Open lessons one by one' : 'Open all lessons'}</button>
-      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins.</p><button class="quiet" id="reset">Start over</button></div>`;
+      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins. The desks of the sandbox stay.</p><button class="quiet" id="reset">Start over</button></div>`;
     app.append(o); saved(); const shut = () => { o.remove(); $('#grown')?.focus(); }; o.querySelector('.shut').focus();
     o.onclick = e => { if (e.target === o || e.target.closest('.shut')) shut(); }; o.onkeydown = e => { if (e.key === 'Escape') shut(); };
     $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); home(); grown(); $('#all').focus(); };
-    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1 }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
+    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1, desks: state.desks, disk: Object.fromEntries(Object.entries(state.disk).filter(([k]) => mine(k))) }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
   }
 
   // ---------- lesson and project ----------
@@ -4977,7 +5289,6 @@ class StageFlat extends StageBase {
     };
     $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Undo'; } };
 
-    const failed = (title, text, lineN) => { ed.mark(lineN); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
     // First the robot finishes his dance, then the page speaks. False: the child is already somewhere else
     const dance = async move => { const b = $('#run'); b.disabled = true; await move; b.disabled = false; return $('#run') === b; };
     $('#run').onclick = async () => {
@@ -5003,12 +5314,11 @@ class StageFlat extends StageBase {
       if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
       const w = res.world, c = checkContext(Pascal, simulate, r, src, w, me.v), more = extra ? `<small>Line ${extra.line}: ${tell(extra.msg)}</small>` : '';
       const v = p ? p.check(c) : null; if (p) $('#goals').innerHTML = goals(v.goals);
-      if (w.stop) { const T = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], gate: ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.'], ink: ['Splash!', 'The robot fell into the ink.'] }[w.stop]; failed(T[0], w.stop === 'gate' && v?.tip || T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
+      if (w.stop) { const T = STOPS[w.stop] || ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.']; failed(T[0], w.stop === 'gate' && v?.tip || T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
       const t = p ? v.tip || (w.atGoal ? null : `Not at the end of the road yet.`) : judge(r, c); me.next = c.worst;
       if (t || (p && !v.goals.every(Boolean))) { if (!await dance(stage.no())) return; const help = ++me.fails === 3 && !h ? hint() : ''; note('', `<p>${tell(t || 'Almost there. Look at the list.')}</p>${help}${more}`); return; }
       if (p) won(v, src, w); else { if (r.disk) keepFiles(w.files); if (r.keep) keepFiles({ [r.keep + '.pas']: src }); passed(more); }
     };
-    const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; $('#keys').hidden = true; };
 
     async function passed(more) {
       const party = stage.cheer(), repeat = r.kind === 'memory' && me.peeked && !me.again, last = i === l.rounds.length - 1, was = done(s.id);
@@ -5092,12 +5402,123 @@ class StageFlat extends StageBase {
     $('#again').onclick = bigRun;
   }
 
+  // ---------- sandbox: the child builds a desk and writes any program ----------
+  const DESK_KEY = 'robot-road-desk', deskIds = () => Object.keys(state.desks).filter(id => !state.desks[id].gone).sort((a, b) => state.desks[a].n - state.desks[b].n || (a < b ? -1 : 1));
+  const toolSVG = t => `<svg viewBox="${t.id === 'light' ? '-6 -13 72 76' : '-6 -6 72 72'}" aria-hidden="true">${'SFoL<#.'.includes(t.c) ? tileSVG(0, 0) : ''}${t.id === 'robot' ? headSVG(0, 0) : t.id === 'away' ? '<rect x="5" y="5" width="50" height="50" rx="9" fill="#fff" stroke="var(--pen)" stroke-width="3" stroke-dasharray="7 6"/><path d="M20 20L40 40M40 20L20 40" stroke="var(--red)" stroke-width="6" stroke-linecap="round"/>' : squareSVG(t.c, 0, 0, { small: true, now: 'red', on: true })}</svg>`;
+  let tool = TOOLS[1], idea = 0;
+  function sandbox() {
+    leave('sandbox'); const ids = deskIds(), last = read(DESK_KEY), old = ids.includes(last) ? last : ids[ids.length - 1];
+    openDesk(old, old ? state.desks[old] : { ...NEW_DESKS[0].make(), c: '', n: 1 }, 'program');
+  }
+  const newId = () => 'd' + Date.now().toString(36), newNumber = () => { const used = deskIds().map(id => state.desks[id].n); let n = 1; while (used.includes(n)) n++; return n; };
+  function openDesk(id, k, mode) {
+    leave('sandbox'); const hello = !id; id = id || newId(); write(DESK_KEY, id); let back = [], brush = null, first = null, before = null, was = ''; // back: for Undo
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1"></h1><ol class="tabs" id="tabs"></ol><button class="quiet" id="desks">My desks</button></header>
+      <article class="lesson sandbox"><section class="work" id="work"></section>${stageHTML()}</article>`;
+    const keep = more => { k = { ...k, ...more, t: Date.now() }; state.desks = { ...state.desks, [id]: k }; save(); }, title = () => { $('h1').textContent = deskName(k, k.n); }, source = () => { const { boxes } = myDisk(); return [k.c, ...Object.keys(boxes).filter(b => new RegExp(`\\buses\\b[^;]*\\b${b}\\b`, 'i').test(k.c)).map(b => boxes[b])].join('\n'); };
+    const show = glide => { const whole = mode === 'build', l = deskLevel(k, { src: source(), files: myDisk().files, whole }); was = JSON.stringify(deskNeeds(k, source())); return onStage([l], { mode: whole ? 'build' : l.map.join('').length === 1 && !l.screen && !l.book && !l.signal ? 'robot' : 'road', glide }); };
+    title(); $('h1').focus({ preventScroll: true }); $('#desks').onclick = () => desksSheet(id, k);
+    sandbox.wake = () => { if (state.desks[id] ? state.desks[id].gone : deskIds().length) sandbox(); }; // the desks of another device have come
+
+    const go = (to, glide) => {
+      stopRun(); mode = to; app.classList.remove('running'); app.classList.toggle('building', to === 'build'); $('#log').textContent = ''; note(); if (stage) { stage.hand = null; stage.point(null); } $('#words')?.remove();
+      $('#tabs').innerHTML = [['program', 'Program'], ['build', 'Build']].map(([m, name]) => m === to ? `<li class="on"><span aria-current="step">${name}</span></li>` : `<li class="next"><button>${name}</button></li>`).join('');
+      $('#tabs button').onclick = () => go(to === 'build' ? 'program' : 'build', true);
+      const host = $('#stage'), tab = to === 'build'; host.onkeydown = null; for (const [name, v] of [['tabindex', 0], ['role', 'application'], ['aria-label', 'The desk. The arrow keys move, Enter puts a thing.']]) if (tab) host.setAttribute(name, v); else host.removeAttribute(name); if (to === 'build') build(); else program(); show(glide).then(ok => { if (ok && to === 'build') handOn(); });
+    };
+
+    // ----- the program -----
+    function program() {
+      $('#work').innerHTML = `<div class="ed" id="ed"></div><div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="book">Words</button><button class="btn line" id="idea">Idea</button><button class="quiet" id="clear">Clear</button></div>`;
+      const count = () => { const n = k.c.split('\n').length; if (n !== need.code) { need.code = n; fit(); } }; Object.assign(need, { sample: 0, code: 0, wide: 30, look: true });
+      ed = editor($('#ed'), k.c, v => { if (v.length > 20000) toast('This program is very long. The end of it is not saved.'); keep({ c: v.slice(0, 20000) }); title(); count(); if (!run && JSON.stringify(deskNeeds(k, source())) !== was) show(true); }, () => $('#run').click()); count(); // the word pixel: the big screen comes at once
+      $('#book').onclick = wordsPage; $('#idea').onclick = () => {
+        const far = openAll ? 10 : Math.max(1, current()?.ch.n || 10), list = IDEAS.filter(([n]) => n <= far).reverse(), t = list[idea++ % list.length][1]; note('hint', `<b>Idea</b><p>${md(t)}</p>`);
+      };
+      $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Undo'; } };
+      $('#run').onclick = play; if (!TOUCH.matches) ed.focus();
+    }
+    async function play() {
+      if (run) { stopRun(); idle(); note('', '<p>You stopped the program.</p>'); return; }
+      const src = ed.value, btn = $('#run'); ed.mark(0); note(); $('#words')?.remove(); $('#log').textContent = ''; app.classList.add('running'); if (fingers) { document.activeElement?.blur(); fingers = false; } fit();
+      const { boxes, files } = myDisk(); let it; try { it = Pascal.compile(src, { units: boxes }); } catch (x) { failed(`Bug in line ${x.line}`, x.message, x.line); stage?.no(); return; }
+      if (it.unit) { keepMine({ [it.unit.toLowerCase() + '.pas']: src }); stage?.cheer(); note('win', `<b>Your toolbox ${esc(it.unit)} is ready</b><p>Every program on your desks can use it: <code>uses ${esc(it.unit)};</code></p>`); return; }
+      if (document.activeElement?.id === 'code') document.activeElement.blur();
+      const my = run = { over: false }; btn.textContent = 'Stop'; btn.classList.add('stop'); ed.lock(true);
+      if (!await show() || my.over) return; await stage.wait(250);
+      const level = { ...stage.levels[0], units: boxes, files }, pad = keyPad(my, src, false, true); let seen = 0;
+      const line = (n, now) => { const t = performance.now(); if (now || t - seen > 30) { seen = t; ed.at(n); } }, res = await perform(src, level, my, { answer: askChild(my), key: w => pad.next(w), pressed: () => pad.pressed(), line, free: true }); pad.end(); keepMine(res.world.files);
+      if (my.over || run !== my) return; run = null; idle(); const w = res.world;
+      if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
+      if (w.stop) { const [head, text] = STOPS[w.stop]; failed(head, text + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
+      if (!res.did) note('', '<p>The program is over, but he had nothing to do.</p>'); else if (w.goal && w.atGoal && w.steps && !w.pins.size) stage.cheer(); else stage.nudge();
+    }
+    // The dictionary lies over the robot, so that the child can look and type
+    function wordsPage() {
+      if ($('#words')) { $('#words').remove(); return; } const o = document.createElement('section'); o.id = 'words'; o.className = 'words'; o.setAttribute('aria-label', 'Words'); const known = new Set(ROBOT_WORDS.map(w => w[0]));
+      const list = all => `<dl>${all.map(([code, what]) => `<div><dt>${paint(code)}</dt><dd>${esc(what)}</dd></div>`).join('')}</dl>`, group = (name, all, open) => all.length ? `<details ${open ? 'open' : ''}><summary>${esc(name)}</summary>${list(all)}</details>` : '';
+      const mine = Object.entries(myDisk().boxes).map(([name, src]) => [`uses ${(src.match(/unit\s+(\w+)/i) || [])[1] || name};`, [...src.split(/\bimplementation\b/i)[0].matchAll(/\b(?:procedure|function)\s+([^;]+);/gi)].map(m => m[1].replace(/\s+/g, ' ')).join(', ') || 'Your toolbox']); // what is in the toolboxes of the child
+      o.innerHTML = `${SHUT}<h2>Words</h2>${group('My toolboxes', mine, true)}${group('The robot', ROBOT_WORDS, true)}${CHAPTERS.map(ch => group(ch.title, ch.lessons.flatMap(l => l.cards).map(c => [CARDS[c][1], CARDS[c][0]]).filter(w => !known.has(w[0])))).join('')}`;
+      $('.sandbox').append(o); o.querySelector('.shut').onclick = () => { o.remove(); $('#book')?.focus(); }; o.onkeydown = e => { if (e.key === 'Escape') { o.remove(); $('#book')?.focus(); } }; o.querySelector('.shut').focus({ preventScroll: true });
+    }
+
+    // ----- the desk -----
+    function build() {
+      $('#work').innerHTML = `<div class="tools" id="tools" role="radiogroup" aria-label="What to put on the desk">${TOOLS.map(t => `<button role="radio" data-id="${t.id}">${toolSVG(t)}<b>${t.name}</b></button>`).join('')}</div><p class="about" id="about"></p><div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="undo">Undo</button><button class="btn line" id="empty">Empty desk</button></div>`;
+      const pick = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-checked', b.dataset.id === t.id); about(t.tip); }; pick(tool); undoable(); need.code = 0; fit();
+      $('#tools').onclick = e => { const b = e.target.closest('button'); if (b) { pick(TOOLS.find(t => t.id === b.dataset.id)); Sound.play('key'); } };
+      $('#undo').onclick = () => { const b = back.pop(); if (b) { change(b.m, b.d); Sound.play('page'); } undoable(); };
+      $('#empty').onclick = () => { const m = k.m.map(r => r.replace(/[^S]/g, ' ')); if (m.join() === k.m.join()) return; back.push({ m: k.m, d: k.d }); change(m, k.d); Sound.play('page'); undoable(); };
+      $('#run').onclick = () => { go('program', true); $('#run').click(); };
+    }
+    const about = tip => { $('#about').innerHTML = `<b>${tool.name}.</b> ${md(tip)}`; }, undoable = () => { $('#undo').disabled = !back.length; }, change = (m, d) => { if (m === k.m && d === k.d) return false; keep({ m, d }); stage.change(m, d); return true; };
+    // The finger, or the arrow keys, on the squares
+    function handOn() {
+      const put = ({ x, z }) => { if (change(putOn(k.m, x, z, brush), k.d)) { Sound.play(brush === ' ' ? 'empty' : 'dot', x + 7 - z); if (wordHere(brush)) about(wordHere(brush)); } }, same = c => tool.c === ' ' ? c !== 'S' : tool.c === '<' ? '<>'.includes(c) : tool.c === '1' ? c > '0' && c < '7' : c === tool.c;
+      const hand = stage.hand = {
+        holds: same,
+        down(q) {
+          brush = first = null; before = { m: k.m, d: k.d }; if (!q) return; const c = k.m[q.z][q.x], onRoad = tool.c === '.' && 'oFL<>#'.includes(c);
+          if (tool.c === 'S') { if (c === 'S') { change(k.m, 'ESWN'['ESWN'.indexOf(k.d) + 1] || 'E'); Sound.play('turn', 1); } else { change(putOn(k.m, q.x, q.z, 'S'), k.d); Sound.play('hop'); } return; }
+          // A line may begin on the robot or on a thing: only a tap changes that square
+          brush = tool.c !== ' ' && same(c) ? c : tool.c; if (c === 'S' || onRoad || tool.c !== ' ' && same(c)) first = { ...q, c }; else put(q);
+        },
+        move(q) { if (first && (q.x !== first.x || q.z !== first.z)) first = null; if (brush !== null && !first && !(brush === '.' && 'oFL<>#'.includes(k.m[q.z][q.x]))) put(q); }, // a road goes under the pins and the flag
+        up() { if (first && first.c === 'S') toast('The robot stands here. Take the tool Robot and put him on another square.'); else if (first) { brush = afterTap(first.c, tool.c); put(first); } brush = first = null; if (before && (before.m !== k.m || before.d !== k.d)) { back = [...back.slice(-59), before]; undoable(); } before = null; },
+      };
+      const host = $('#stage'); let at = null; host.onkeydown = e => {
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], s = stage.here.start; if (!way && e.key !== 'Enter' && e.key !== ' ' || e.target !== host) return; e.preventDefault();
+        at = at || s; if (way) at = stage.square(at.x + way[0], at.z + way[1]) || at; else { hand.down(at); hand.up(); } stage.point(at);
+      }; host.onblur = () => { at = null; stage?.point(null); };
+    }
+    go(mode);
+    if (hello) note('', '<b>Your own desk</b><p>Build a road, then write any program. All words work here, and nobody gives you tasks.</p>');
+  }
+  // All desks: open one, make a new one, copy or delete one
+  function desksSheet(now, shown) {
+    const o = document.createElement('div'); o.className = 'over'; o.id = 'over'; const all = deskIds().map(id => [id, state.desks[id]]); if (!all.some(([id]) => id === now)) all.push([now, shown]);
+    o.innerHTML = `<div class="wide" role="dialog" aria-modal="true" aria-label="My desks">${SHUT}<h2>My desks</h2><ol class="desks">${all.map(([id, k]) => `<li class="${id === now ? 'on' : ''}" data-id="${id}"><button class="open">${deskSVG(k.m, DIRS[k.d], k.s)}<b>${esc(deskName(k, k.n))}</b></button><div><button class="quiet copy">Copy</button><button class="quiet gone">Delete</button></div></li>`).join('')}</ol>
+      <h2>New desk</h2><ol class="desks new">${NEW_DESKS.map(t => { const m = t.make(Math.random); return `<li data-new="${t.id}"><button class="open">${deskSVG(m.m, DIRS[m.d], m.s)}<b>${t.name}</b></button></li>`; }).join('')}</ol></div>`;
+    app.append(o); const shut = () => { o.remove(); $('#desks')?.focus(); }; o.querySelector('.shut').focus({ preventScroll: true }); o.onkeydown = e => { if (e.key === 'Escape') shut(); };
+    const make = k => { if (deskIds().length >= 30) { toast('You have 30 desks. Delete an old one first.'); return; } const id = newId(), n = newNumber(); state.desks = { ...state.desks, [id]: { ...k, n, t: Date.now() } }; save(); openDesk(id, state.desks[id], k.m.join('').trim() === 'S' && !k.s ? 'build' : 'program'); };
+    o.onclick = e => {
+      if (e.target === o || e.target.closest('.shut')) { shut(); return; } const li = e.target.closest('li'), b = e.target.closest('button'); if (!li || !b) return;
+      if (li.dataset.new) { make({ ...NEW_DESKS.find(t => t.id === li.dataset.new).make(Math.random), c: '' }); return; }
+      const id = li.dataset.id, k = state.desks[id] || shown;
+      if (b.matches('.open')) { if (id === now) shut(); else openDesk(id, k, 'program'); return; }
+      if (b.matches('.copy')) { make(k); return; }
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really?'; return; }
+      state.desks = { ...state.desks, [id]: { gone: 1, t: Date.now() } }; save(); if (id === now) { sandbox(); desksSheet(read(DESK_KEY), state.desks[read(DESK_KEY)] || { ...NEW_DESKS[0].make(), c: '', n: 1 }); } else { o.remove(); desksSheet(now, shown); }
+    };
+  }
+
   // ---------- where to go ----------
   function route() {
     const h = location.hash, m = h.match(/^#(lesson|project)-(\d+)(?:-(\d+))?$/), s = m && STEPS.find(x => x.id === (m[1] === 'project' ? `${m[2]}-p` : `${m[2]}-${m[3]}`));
     if (s && unlocked(s)) { lesson(s); return; }
     if (h === '#warm-up') { warmUp(); return; }
     if (h === '#big-run') { bigRun(); return; }
+    if (h === '#sandbox') { sandbox(); return; }
     if (s) try { history.replaceState(null, '', '#robot'); } catch { /* the lesson is still closed: stay on the road */ }
     home();
   }

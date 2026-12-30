@@ -31,6 +31,16 @@ All ten chapters are ready: 39 lessons and 10 projects. The idea and the plan ar
 
 The game always fits the window, from a phone to a big monitor: the page itself never scrolls.
 
+## The sandbox
+
+No tasks and no checks: the child builds a desk for the robot and writes any program for it. It is open from the first day.
+
+- **Build.** Roads, pins, lamps, traffic lights, arrows, things to look at, erasers, bricks and ink are drawn on 9 x 7 squares with the mouse, the finger or the arrow keys. A second tap turns, changes or takes away.
+- **Program.** Every word of the course works, and still nothing can be pasted. The big screen, the logbook and the radio tower come by themselves when the program needs them. A program may run as long as it likes, until Stop.
+- **Words** is a dictionary beside the editor. **Idea** says what to try, and it knows how far the child is in the course.
+- **My desks.** Up to 30 desks, each with its own program. A new one begins with a road, a field, another maze every time, the big screen, or nothing.
+- **Files and toolboxes stay.** One program can read what another one wrote, and a `unit` that was run once can be used by every program. The lessons do not see them.
+
 Progress is saved in the browser, on that device only.
 
 ## The robot's words
@@ -41,11 +51,11 @@ It is real Pascal, checked against Free Pascal. Only the robot is ours, and thes
 | --- | --- |
 | `go(3)` `turnLeft` `turnRight` | Drive and turn |
 | `grab` `press` `wait(2)` `fly` | Pick up a pin, push the button in front of him, wait 2 seconds, fly |
-| `color('red')` `pixel(5, 3)` | Dots on the big screen: 12 in a row, 8 rows |
+| `color('red')` `pixel(5, 3)` `clrScr` | Dots on the big screen: 12 in a row, 8 rows. `clrScr` makes them all dark |
 | `light` `arrow` | What he sees: `'red'` or `'green'`, `'left'` or `'right'` |
 | `canGo` | Is there a road in front of him? |
 | `signal` `look` | The next word from the radio tower, the thing beside the road |
-| `readKey` | Waits for a key |
+| `readKey` `keyPressed` | Waits for a key. Has somebody pressed one? |
 
 ## What is where
 
@@ -53,14 +63,15 @@ It is real Pascal, checked against Free Pascal. Only the robot is ours, and thes
 | --- | --- |
 | `index.html` | The finished page. It is built from `src`, do not edit it by hand |
 | `src/course.js` | Chapters, lessons, projects, warm-up cards. **Start here to change or add a lesson** |
+| `src/sandbox.js` | The sandbox: tools, new desks, dictionary, ideas |
 | `src/pascal.js` | Runs Pascal in the browser and explains mistakes |
 | `src/world.js` | The rules of the desk: road, gate, ink, lights, pins, lamps, maze |
 | `src/stage3d.js` | The 3D robot, his world and all his movements |
 | `src/stageflat.js` | The same as a flat picture, for devices without 3D |
 | `src/stage.js` | What both stages share: animation, driving, the speech bubble |
 | `src/sound.js` | Sounds. They are made by code, there are no sound files |
-| `src/art.js` | The drawing of the robot and his parts |
-| `src/app.js` | Home, lessons, warm-up, Big Run, saving, fitting into the window |
+| `src/art.js` | The drawings of the robot, his parts and everything on the desk |
+| `src/app.js` | Home, lessons, warm-up, Big Run, the page of the sandbox, saving, fitting into the window |
 | `src/page.html` | Styles and the frame of the page |
 
 After a change in `src`, build the page again. You only need [Node.js](https://nodejs.org):
@@ -76,7 +87,7 @@ npm install
 npm test
 ```
 
-`npm test` runs every sample answer and many typical mistakes. If [Free Pascal](https://www.freepascal.org) is installed, the same programs also run there, and the results must match.
+`npm test` runs every sample answer, many typical mistakes, and a program for every idea of the sandbox. If [Free Pascal](https://www.freepascal.org) is installed, the same programs also run there, and the results must match.
 
 The browser tests go through the whole course like a child does. They need Python and Playwright:
 
@@ -85,6 +96,7 @@ pip install playwright && playwright install chromium
 python test/walk.py          # every lesson, project and the Big Run (add "phone", "flat" or chapter numbers)
 python test/hands.py         # typing, locked steps, no pasting, peeking, the warm-up over several days
 python test/places.py        # keys, files that stay until the next lesson, own toolboxes
+python test/sandbox.py       # building, free programs, desks, files (add "phone" or "3d")
 python test/sizes.py         # every screen in twelve window sizes: nothing scrolls, nothing sticks out
 python test/sound.py         # sounds
 python test/cloud.py         # two devices with one Claude account

@@ -70,3 +70,44 @@ const ghost = id => `<g class="ghost">${ART[id].ghost}</g>`;
 const full = id => `<g class="full">${ART[id].full}</g>`;
 const robotSVG = got => `<svg viewBox="0 0 420 470" class="robot" aria-hidden="true">${ORDER.map(id => got.has(id) ? full(id) : ghost(id)).join('')}</svg>`;
 const partSVG = (id, got) => `<svg viewBox="${ART[id].box.join(' ')}" class="part" aria-hidden="true">${got ? full(id) : ghost(id)}</svg>`;
+
+// ===== The desk from above, one square is 60 x 60: for the flat stage, the tools of the sandbox and the small pictures of the desks =====
+const EDGE = 'stroke="var(--ol)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const tileSVG = (x, y) => `<rect x="${x + 3}" y="${y + 3}" width="54" height="54" rx="9" fill="var(--road)" stroke="var(--ol)" stroke-width="2.5"/>`;
+const THING_SVG = {
+  flower: (x, y) => `<path d="M${x + 30} ${y + 30}V${y + 56}" stroke="#42c26b" stroke-width="5"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${(x + 30 + Math.cos(i * 1.257) * 11).toFixed(1)}" cy="${(y + 22 + Math.sin(i * 1.257) * 11).toFixed(1)}" r="8" fill="#ff7fa8" ${EDGE}/>`).join('')}<circle cx="${x + 30}" cy="${y + 22}" r="6" fill="#ffc83a"/>`,
+  dice: (x, y) => `<rect x="${x + 14}" y="${y + 14}" width="32" height="32" rx="6" fill="#fff" ${EDGE}/><circle cx="${x + 22}" cy="${y + 22}" r="3.5"/><circle cx="${x + 30}" cy="${y + 30}" r="3.5"/><circle cx="${x + 38}" cy="${y + 38}" r="3.5"/>`,
+  leaf: (x, y) => `<path d="M${x + 14} ${y + 48}Q${x + 10} ${y + 12} ${x + 48} ${y + 12}Q${x + 48} ${y + 48} ${x + 14} ${y + 48}Z" fill="#42c26b" ${EDGE}/><path d="M${x + 14} ${y + 48}L${x + 38} ${y + 22}" ${EDGE}/>`,
+  coin: (x, y) => `<circle cx="${x + 30}" cy="${y + 30}" r="18" fill="#ffc83a" ${EDGE}/><circle cx="${x + 30}" cy="${y + 30}" r="10" fill="none" stroke="#e79a12" stroke-width="4"/>`,
+  candy: (x, y) => `<path d="M${x + 18} ${y + 30}L${x + 5} ${y + 20}V${y + 40}ZM${x + 42} ${y + 30}L${x + 55} ${y + 20}V${y + 40}Z" fill="#ff7fa8" ${EDGE}/><circle cx="${x + 30}" cy="${y + 30}" r="14" fill="#ff8a2a" ${EDGE}/>`,
+  button: (x, y) => `<circle cx="${x + 30}" cy="${y + 30}" r="18" fill="#19b6ad" ${EDGE}/>${[[-5, -5], [5, -5], [-5, 5], [5, 5]].map(([a, b]) => `<circle cx="${x + 30 + a}" cy="${y + 30 + b}" r="2.6"/>`).join('')}`,
+  stone: (x, y) => `<ellipse cx="${x + 30}" cy="${y + 38}" rx="18" ry="13" fill="#9aa3c7" ${EDGE}/>`,
+};
+// What stands on a square. c: the letter of the map; o: name (a thing), on (a lamp shines), now (the color of the traffic light), n (a number for the color), right and down (more ink there)
+function squareSVG(c, x, y, o = {}) {
+  if (c === 'X') { const k = ['#ee4650', '#ffc83a', '#2f9df4', '#42c26b', '#ff8a2a'][Math.abs(o.n || 0) % 5]; return `<rect x="${x + 1.5}" y="${y + 1.5}" width="57" height="57" rx="5" fill="${k}" stroke="var(--ol)" stroke-width="3"/><circle cx="${x + 30}" cy="${y + 30}" r="15" fill="${k}" stroke="var(--ol)" stroke-width="2.5"/>`; }
+  if (c === 'l') return `${o.on ? `<circle cx="${x + 30}" cy="${y + 22}" r="27" fill="#ffe97a" opacity=".85"/>` : ''}<path d="M${x + 30} ${y + 54}V${y + 28}M${x + 19} ${y + 54}H${x + 41}" stroke="var(--ol)" stroke-width="5" stroke-linecap="round"/><circle cx="${x + 30}" cy="${y + 21}" r="11" fill="${o.on ? '#ffd21f' : '#8790bd'}" stroke="var(--ol)" stroke-width="3"/>`;
+  if (c === 't' || c > '0' && c < '7') return (THING_SVG[o.name || THINGS[c - 1]] || THING_SVG.stone)(x, y);
+  if (c === '#') return `<rect x="${x + 9}" y="${y + 14}" width="42" height="30" rx="7" fill="#ff9db4" ${EDGE}/><rect x="${x + 26}" y="${y + 13}" width="18" height="32" fill="#4a7df0" ${EDGE}/>`;
+  if (c === 'F' || c === 'E') return `<path d="M${x + 46} ${y + 48}V${y + 4}l-24 9 24 9" fill="#ee4650" ${EDGE}/>`;
+  if (c === 'o') return `<path d="M${x + 45} ${y + 40}V${y + 52}" stroke="var(--ol)" stroke-width="3"/><circle cx="${x + 45}" cy="${y + 36}" r="9" fill="${['#ee4650', '#2f9df4', '#42c26b'][Math.abs(o.n || 0) % 3]}" ${EDGE}/>`;
+  if (c === '~') return `<rect x="${x - 1}" y="${y - 1}" width="62" height="62" rx="15" fill="#2b41cf"/>${o.right ? `<rect x="${x + 30}" y="${y - 1}" width="60" height="62" fill="#2b41cf"/>` : ''}${o.down ? `<rect x="${x - 1}" y="${y + 30}" width="62" height="60" fill="#2b41cf"/>` : ''}<path d="M${x + 12} ${y + 22}q6 -6 12 0t12 0M${x + 26} ${y + 42}q6 -6 12 0t12 0" fill="none" stroke="#7d92ff" stroke-width="4" stroke-linecap="round"/>`;
+  if (c === '<' || c === '>') return `<g transform="translate(${x + 30} ${y + 30})${c === '>' ? ' scale(-1 1)' : ''}"><circle r="21" fill="#2f9df4" ${EDGE}/><path d="M8 13V2Q8 -5 1 -5H-10M-4 -12L-11 -5L-4 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  if (c === 'L') { // on a road of a lesson it stands behind the square, on a desk of the sandbox in its corner
+    const red = o.now === 'red', [a, b, w, h, r] = o.small ? [x + 3, y - 9, 22, 38, 6.5] : [x + 15, y - 66, 30, 48, 8];
+    return `${o.small ? '' : `<rect x="${x + 9}" y="${y + 6}" width="4" height="48" fill="#fff"/>`}<path d="M${a + w / 2} ${b + h}V${o.small ? y + 48 : y + 2}" stroke="var(--ol)" stroke-width="6" stroke-linecap="round"/><rect x="${a}" y="${b}" width="${w}" height="${h}" rx="7" fill="#36418f" stroke="var(--ol)" stroke-width="3"/><circle cx="${a + w / 2}" cy="${b + h * 0.27}" r="${r}" fill="${red ? '#ff3b4a' : '#6d3355'}"/><circle cx="${a + w / 2}" cy="${b + h * 0.72}" r="${r}" fill="${red ? '#2a5d62' : '#2ee67d'}"/>`;
+  }
+  return '';
+}
+// The robot from above, very small: his head, and a blue nose that shows where he looks
+const headSVG = (x, y, dir = 0) => `<g transform="translate(${x + 30} ${y + 30})"><path d="M29 0L15 -10V10Z" fill="var(--pen)" transform="rotate(${dir * 90})"/><g ${EDGE}><path d="M2 -20V-26" fill="none"/><circle cx="2" cy="-27" r="3.5" fill="#ee4650"/><rect x="-20" y="-19" width="40" height="37" rx="8" fill="#ff8a2a"/><circle cx="-7" cy="-5" r="7" fill="#fff"/><circle cx="9" cy="-5" r="6" fill="#fff"/><path d="M-9 9H10" fill="none"/></g><circle cx="-6" cy="-4" r="3"/><circle cx="9" cy="-4" r="2.6"/></g>`;
+// A whole desk as one small picture. screen: the big screen always stands there
+function deskSVG(rows, dir, screen) {
+  const under = [], ink = [], on = [], at = (x, z) => (rows[z] || '')[x];
+  rows.forEach((r, z) => [...r].forEach((c, x) => {
+    if (c === ' ') return; const X = x * 60, Z = z * 60;
+    if (!/[Xl1-6~]/.test(c)) under.push(tileSVG(X, Z)); if (c === '~') ink.push(squareSVG(c, X, Z, { right: at(x + 1, z) === c, down: at(x, z + 1) === c })); else on.push(c === 'S' ? headSVG(X, Z, dir) : squareSVG(c, X, Z, { small: true, now: 'red', n: x * 3 + z * 7 }));
+  }));
+  const heart = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'].flatMap((r, y) => [...r].map((c, x) => c === '#' ? `<circle cx="${198 + x * 24}" cy="${28 + y * 24}" r="9.5"/>` : '')).join('');
+  return `<svg viewBox="-8 -16 ${rows[0].length * 60 + 16} ${rows.length * 60 + 24}" aria-hidden="true">${screen ? `<rect x="130" y="-6" width="280" height="184" rx="16" fill="#141b4d" stroke="var(--ol)" stroke-width="8"/><g fill="#ff6b9a">${heart}</g>` : ''}${under.join('')}${ink.join('')}${on.join('')}</svg>`;
+}

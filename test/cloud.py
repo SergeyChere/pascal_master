@@ -25,4 +25,8 @@ with sync_playwright() as p:
     a.wait_for_timeout(2500); n = store['sets']; a.wait_for_timeout(4000); print('writes:', n, '| no loop:', store['sets'] == n, '|', list(store['doc']['done']), list(store['doc']['cards']))
     b2, c = device(p); c.wait_for_timeout(800); print('second device:', c.inner_text('.go .btn')); c.click('#grown'); print(c.inner_text('#saved'))
     c.click('#reset'); c.click('#reset'); c.wait_for_timeout(2500); a.goto(URL + '#robot'); a.wait_for_timeout(1500); print('start over reached the first device:', a.inner_text('.go .btn'))
+    # the desks of the sandbox: both devices make one, and both have two
+    open_ = lambda d: (d.goto('about:blank'), d.goto(URL + '#sandbox'), d.wait_for_selector('.stage.on'), d.wait_for_timeout(700)); names = lambda d: (d.click('#desks'), d.eval_on_selector_all('.desks:not(.new) b', 'all => all.map(b => b.textContent)'), d.click('.over .shut'))[1]
+    open_(a); a.fill('#code', 'program Moon;'); a.wait_for_timeout(2500); open_(c); print('the desk of the first device:', names(c)); c.click('#desks'); c.click('[data-new=maze]'); c.wait_for_timeout(500); c.fill('#code', 'program Mars;'); c.wait_for_timeout(2500); print('and both on the first one:', names(a), '| it stays open:', a.inner_text('h1'))
+    c.click('#desks'); c.click('.desks li >> nth=0 >> .gone'); c.click('.desks li >> nth=0 >> .gone'); c.click('.over .shut'); c.wait_for_timeout(2500); a.wait_for_timeout(500); print('deleted on the second device, the first one opens another:', a.inner_text('h1'), names(a))
     n = store['sets']; a.wait_for_timeout(3000); print('all writes:', n, '| quiet:', store['sets'] == n); b1.close(); b2.close()

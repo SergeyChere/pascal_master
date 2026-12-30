@@ -1,4 +1,4 @@
-// ===== The page: home, lessons, projects, warm-up, Big Run =====
+// ===== The page: home, lessons, projects, warm-up, Big Run, sandbox =====
 {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,22 +31,22 @@
   // ---------- progress ----------
   // Saved in this browser at once; if the page is open in a Claude account, also there, so all devices share one robot.
   const KEY = 'robot-road-1', ALL = 'robot-road-all';
-  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot } });
+  const clean = s => ({ epoch: +s?.epoch || 0, typed: +s?.typed || 0, done: { ...s?.done }, at: { ...s?.at }, cards: { ...s?.cards }, runs: { ...s?.runs }, code: { ...s?.code }, disk: { ...s?.disk }, robot: { ...s?.robot }, desks: Object.fromEntries(Object.entries(s?.desks || {}).filter(([, k]) => k?.gone || goodDesk(k))) });
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* no storage here: play without saving */ } };
   const canon = v => v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => k + ':' + canon(v[k])).join()}}` : JSON.stringify(v);
   let state = clean(read(KEY)), openAll = read(ALL) === true;
   function merge(a, b) { // epoch grows when somebody starts over
-    if (a.epoch !== b.epoch) return clean(a.epoch > b.epoch ? a : b);
-    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; };
+    const newer = (x, y) => { const o = { ...x }; for (const [k, v] of Object.entries(y)) if (!o[k] || (v.t || 0) > (o[k].t || 0)) o[k] = v; return o; }, desks = newer(a.desks, b.desks);
+    if (a.epoch !== b.epoch) return clean({ ...(a.epoch > b.epoch ? a : b), desks }); // the desks of the sandbox stay
     const at = { ...a.at }; for (const [k, v] of Object.entries(b.at)) at[k] = Math.max(at[k] ?? 0, v);
-    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot });
+    return clean({ epoch: a.epoch, typed: Math.max(a.typed, b.typed), done: { ...b.done, ...a.done }, at, cards: newer(a.cards, b.cards), runs: newer(a.runs, b.runs), code: newer(a.code, b.code), disk: newer(a.disk, b.disk), robot: (b.robot.t || 0) > (a.robot.t || 0) ? b.robot : a.robot, desks });
   }
   let cloud = null, timer = 0;
   function save() { write(KEY, state); clearTimeout(timer); timer = setTimeout(push, 1500); }
   async function push() {
     if (!cloud || cloud.busy || cloud.off) return;
-    const now = canon(state), empty = !state.epoch && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length;
+    const now = canon(state), empty = !state.epoch && !Object.keys(state.done).length && !Object.keys(state.at).length && !Object.keys(state.code).length && !Object.keys(state.desks).length;
     if (empty || now === cloud.last) return;
     cloud.busy = true;
     try { await cloud.ref.set(clean(state)); cloud.last = now; } catch { cloud.off = true; }
@@ -67,7 +67,7 @@
         if (remote) state = merge(state, remote);
         write(KEY, state);
         if (canon(state) !== cloud.last) { clearTimeout(timer); timer = setTimeout(push, 1500); }
-        if (key() !== before && view === 'home') home();
+        if (key() !== before && view === 'home') home(); else if (view === 'sandbox' && !run) sandbox.wake?.();
         saved();
       }, () => { cloud = null; saved(); });
     } catch { cloud = null; }
@@ -77,9 +77,21 @@
   const current = () => STEPS.find(s => !done(s.id));
   const unlocked = s => openAll || done(s.id) || STEPS.slice(0, STEPS.indexOf(s)).every(x => done(x.id));
 
-  // Files the robot keeps until the next lesson, and the toolboxes of the child (name.pas)
+  // Files the robot keeps until the next lesson, and the toolboxes of the child (name.pas). What the sandbox writes is kept under my-…, so that no lesson breaks
   const keepFiles = (files, only) => { for (const [k, text] of Object.entries(files)) if (!only || only === k) state.disk = { ...state.disk, [k]: { s: text.split('\n').slice(-40).join('\n').slice(-3000), t: Date.now() } }; };
-  const disk = () => Object.fromEntries(Object.entries(state.disk).filter(([k]) => !k.endsWith('.pas')).map(([k, f]) => [k, f.s]));
+  const mine = k => k.startsWith('my-'), disk = () => Object.fromEntries(Object.entries(state.disk).filter(([k]) => !k.endsWith('.pas') && !mine(k)).map(([k, f]) => [k, f.s]));
+  // Everything a program of the sandbox can open: files and toolboxes of the lessons, and over them its own ones
+  function myDisk() {
+    const boxes = {}, files = {}, all = Object.entries(state.disk);
+    for (const [k, f] of [...all.filter(x => !mine(x[0])), ...all.filter(x => mine(x[0]))]) { const name = f.f || k; if (/\.pas$/i.test(name)) boxes[name.slice(0, -4).toLowerCase()] = f.s; else files[name] = f.s; }
+    return { boxes, files };
+  }
+  function keepMine(files) {
+    const old = myDisk().files; let all = { ...state.disk }, n = 0;
+    for (const [name, text] of Object.entries(files)) if (old[name] !== text) { const box = /\.pas$/i.test(name); all['my-' + name.replace(/[^\w.-]/g, '_').slice(0, 60)] = { f: name.slice(0, 60), s: box ? text : text.split('\n').slice(-300).join('\n').slice(-6000), t: Date.now() + n++ }; }
+    if (!n) return; const own = Object.keys(all).filter(mine).sort((a, b) => all[b].t - all[a].t); for (const k of own.slice(40)) delete all[k]; // the oldest ones go
+    state.disk = all; save();
+  }
   function levelFor(r, v) { const l = levelOf(r, v, disk()); if (l.units) l.units = Object.fromEntries(Object.entries(l.units).map(([k, src]) => [k, state.disk[k + '.pas']?.s || src])); return l; }
 
   // ---------- memory cards ----------
@@ -131,7 +143,7 @@
     }
     const box = $('.lesson'), work = $('#work');
     if (box && work) {
-      const narrow = NARROW.matches, keys = app.classList.contains('typing'), running = app.classList.contains('running'), all = box.clientHeight, gap = parseFloat(getComputedStyle(work).rowGap) || 10;
+      const narrow = NARROW.matches, building = app.classList.contains('building'), keys = app.classList.contains('typing'), running = app.classList.contains('running'), all = box.clientHeight, gap = parseFloat(getComputedStyle(work).rowGap) || 10;
       const page = $('#page'), code = $('#ed'), kids = [...work.children].filter(c => c.offsetHeight && c !== page), sample = work.querySelector('.sample')?.offsetHeight ? need.sample : 0, own = Math.max(4, need.sample, need.code) + 1;
       const rest = kids.reduce((h, c) => h + (c.matches('.sample,.ed') ? 0 : c.offsetHeight), gap * (kids.length - 1)) + (code ? 22 : 0) + (sample ? 22 : 0) + (narrow ? gap : 0);
       // letters as big as the window allows; on a touch screen not under 16, or the browser zooms in
@@ -145,7 +157,7 @@
       if (!narrow) box.style.gridTemplateRows = ''; else if (keys) box.style.gridTemplateRows = 'auto minmax(0,1fr)'; else {
         const lines = !code ? 0 : own * row + (book ? 0 : sample * small), tight = rest + 3 * row + (sample && !book ? 2 * small : 0);
         const text = page && [...page.children].reduce((h, c) => h + c.offsetHeight + 12, 32 + gap);
-        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? 0.5 : need.look ? 0.4 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * 0.64))}px minmax(0,1fr)`;
+        box.style.gridTemplateRows = `${Math.round(between(Math.min(all * (page ? 0.3 : running ? (view === 'sandbox' ? 0.62 : 0.5) : need.look ? 0.4 : 0.28), page ? all : all - tight), all - (page ? text : rest + lines), all * (building ? 0.8 : 0.64)))}px minmax(0,1fr)`;
       }
     }
     room();
@@ -165,19 +177,23 @@
   // ---------- running a program ----------
   function logLine(t, who = '') { const u = $('#log'); if (!u) return; u.insertAdjacentHTML('beforeend', `<li class="${who}">${esc(t)}</li>`); while (u.children.length > 4) u.firstChild.remove(); }
   // Runs the child's program for real: the robot talks, listens, looks and drives, line by line.
-  async function perform(src, level, me, { answer, key, line }) {
-    const world = new World(level), res = { world, error: null, line: 0 }; let v, buf = '', ticks = 0, n = 0, lines = 0;
-    const speak = async t => { logLine(t); await stage.say(t, ++lines > 16 ? 200 : undefined); }; // a very long talk gets faster
+  // free: a program of the sandbox. It may run as long as it likes, the child stops it
+  async function perform(src, level, me, { answer, key, pressed, line, free }) {
+    const world = new World(level), res = { world, error: null, line: 0, did: 0 }; let v, buf = '', ticks = 0, n = 0, lines = 0;
+    const speak = async t => { logLine(t); await stage.say(t, ++lines > 80 ? 40 : lines > 16 ? 200 : undefined); }; // a very long talk gets faster
     try {
       const it = Pascal.compile(src, { units: level.units }).start({ files: world.files });
       for (let r = it.next(); !r.done; r = it.next(v)) {
         const e = r.value; v = undefined;
         if (me.over) return res;
-        if (e.tick) { if (++ticks > 900) throw new Pascal.PasError(e.line || res.line, 'The program never ends. The robot is tired!'); if (ticks % 30 === 0) await new Promise(q => setTimeout(q)); continue; }
-        if (++n > 400) throw new Pascal.PasError(e.line, 'The robot does this again and again and never stops.');
-        res.line = e.line; line(e.line);
+        if (e.tick) { if (++ticks > 900 && !free) throw new Pascal.PasError(e.line || res.line, 'The program never ends. The robot is tired!'); if (ticks === 1500) logLine('He counts and counts. Too long? Press Stop.'); if (ticks % 30 === 0) await new Promise(q => setTimeout(q)); continue; }
+        if (++n > 400 && !free) throw new Pascal.PasError(e.line, 'The robot does this again and again and never stops.');
+        if (free && n % 60 === 0) { await new Promise(q => setTimeout(q)); if (world.log.length > 5000) world.log.length = 0; if (world.out.length > 20000) world.out = world.out.slice(-2000); }
+        res.did++;
+        res.line = e.line; line(e.line, !!e.need);
         if (e.need === 'key') { n = 0; v = await key(world); if (me.over) return res; world.keys.push(v); continue; }
         if (e.need) { v = await answer(e); if (me.over) return res; world.hear(v); stage.hush(); buf = ''; continue; }
+        if (e.sense === 'keypressed') { v = await pressed(); if (me.over) return res; continue; }
         if (e.book) { await stage.book(e); if (me.over) return res; continue; }
         if (e.sense) { const at = e.sense === 'look' && world.beside(); v = world.sense(e.sense); await stage.peek(e.sense, v, at); if (me.over) return res; if (level.lights) stage.light(world.light); continue; }
         const a = world.act(e);
@@ -191,25 +207,29 @@
     return res;
   }
   // readKey: the keyboard, or buttons with the letters that stand in the program
-  function keyPad(me, src, mute) {
+  function keyPad(me, src, mute, free) {
     const box = $('#keys'), list = Pascal.letters(src), letters = list.length ? list : ['w', 'a', 's', 'd'], last = (src.match(/until\s+\w+\s*=\s*'(.)'/i) || [])[1], queue = []; let wait = null;
     const button = k => [...box.querySelectorAll('button')].find(b => b.dataset.k === k), flash = k => { const b = button(k); Sound.play('key'); if (!b) return; b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); };
     const give = k => { flash(k); if (wait) { const w = wait; wait = null; w(k); } else if (queue.length < 3) queue.push(k); };
-    const typed = e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
+    const typed = e => { if (box.hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.knobs,.acts') && /^( |Enter|Tab)$/.test(e.key)) return; const c = e.key.length === 1 ? Pascal.latin(e.key.toLowerCase()) : { ArrowUp: 'w', ArrowLeft: 'a', ArrowRight: 'd', ArrowDown: 's' }[e.key]; if (!c) return; e.preventDefault(); if (!e.repeat || !queue.length) give(letters.find(k => k.toLowerCase() === c) || c); };
     const label = t => { const l = box.querySelector('span'); if (l.textContent !== t) l.textContent = t; }, show = () => { box.innerHTML = `<span></span><div>${letters.map(k => `<button data-k="${esc(k)}" class="${k === last ? 'last' : ''}" ${mute ? 'tabindex="-1"' : ''}>${esc(k)}</button>`).join('')}</div>`; box.hidden = false; $('#stage').classList.add('asking'); room(); if (mute) { label('These were your keys'); return; } document.activeElement?.blur?.(); box.onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); give(b.dataset.k); } }; addEventListener('keydown', typed); };
     const end = () => { removeEventListener('keydown', typed); box.hidden = true; box.innerHTML = ''; $('#stage')?.classList.remove('asking'); room(); };
-    return { flash, end, open: () => { if (box.hidden) show(); }, next(world) { this.open(); const there = world.atGoal && !world.pins.size && world.goal && last; label(there ? `He is at the flag! Finish with ${last}` : TOUCH.matches ? 'Steer him: tap a key' : 'Steer him: press a key'); if (queue.length) return Promise.resolve(queue.shift()); stage.listening = true; return new Promise(done => { wait = k => { stage.listening = false; done(k); }; me.stopAsk = () => { wait = null; stage.listening = false; done('q'); }; }); } };
+    return { flash, end, open: () => { if (box.hidden) show(); }, async pressed() { if (box.hidden) { show(); label(TOUCH.matches ? 'Tap a key' : 'Press a key'); } if (!queue.length) await stage.wait(1); return queue.length > 0; }, next(world) { this.open(); const there = world.atGoal && !world.pins.size && world.goal && last; label(there && !free ? `He is at the flag! Finish with ${last}` : `${free ? '' : 'Steer him: '}${TOUCH.matches ? 'tap' : 'press'} a key`.replace(/^./, c => c.toUpperCase())); if (queue.length) return Promise.resolve(queue.shift()); stage.listening = true; return new Promise(done => { wait = k => { stage.listening = false; done(k); }; me.stopAsk = () => { wait = null; stage.listening = false; done('q'); }; }); } };
   }
   function askChild(me) { // the robot waits for an answer
     return e => new Promise(done => {
       const f = $('#ask'), i = $('#reply'), num = e.need === 'integer';
       f.querySelector('label').textContent = e.bad !== undefined ? `“${e.bad.slice(0, 20)}” is not a number. Type a number:` : num ? 'The robot is listening. Type a number:' : e.need === 'enter' ? 'The robot is waiting. Press Answer.' : 'The robot is listening. Type your answer:';
-      stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); room(); i.focus({ preventScroll: true });
-      const end = v => { stage.listening = false; f.hidden = true; f.parentNode.classList.remove('asking'); room(); me.stopAsk = null; done(v); };
+      const keys = $('#keys'), play = !keys.hidden; keys.hidden = true; stage.listen(e.bad === undefined); i.inputMode = num ? 'numeric' : 'text'; i.value = ''; f.hidden = false; $('#stage').classList.add('asking'); room(); i.focus({ preventScroll: true });
+      const end = v => { stage.listening = false; f.hidden = true; keys.hidden = !play; f.parentNode.classList.toggle('asking', play); room(); me.stopAsk = null; done(v); };
       me.stopAsk = () => end('');
       f.onsubmit = q => { q.preventDefault(); end(i.value); };
     });
   }
+  // A mistake: the line gets red, and the page explains it
+  const failed = (title, text, line) => { ed.mark(line); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
+  const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; $('#keys').hidden = true; };
+  const STOPS = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], ink: ['Splash!', 'The robot fell into the ink.'] };
   function stopRun() { if (!run) return; run.over = true; run.stopAsk?.(); run = null; stage?.settle(); stage?.hush(); }
 
   // ---------- colors in the code ----------
@@ -282,7 +302,7 @@
   const sampleHTML = (sample, typed) => sample.split('\n').map((s, i) => { const f = typed ? follow(typed[i] || '', s) : { n: 0 }; return `<span class="got">${esc(s.slice(0, f.n))}</span>${f.bad ? `<span class="look">${esc(s[f.n] || ' ')}</span>${esc(s.slice(f.n + 1))}` : esc(s.slice(f.n))}`; }).join('\n');
 
   // ---------- home ----------
-  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party'); onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
+  const leave = v => { stopRun(); view = v; fingers = false; app.classList.remove('running', 'typing', 'party', 'building'); if (stage) stage.hand = null; onStage.token = null; stage?.settle(); stage?.hush(); if (stage) stage.leaving = false; };
   const roadLevel = ch => ({ ...levelOf(ch.project, state.runs[ch.n]?.v ?? ch.project.vary?.[2]), name: [`Stop ${ch.n}`, ch.stop], next: ch.n < CHAPTERS.length });
   let talkN = -1;
   function tapped() {
@@ -312,9 +332,9 @@
     const tile = ch => { const got = done(ch.project.id); return `<li><button class="${got ? 'done' : ''}" data-n="${ch.n}" aria-label="Chapter ${ch.n}: ${esc(ch.title)}"><i>${ch.n}</i>${partSVG(ch.part, got)}${got ? `<span class="tick">${TICK}</span>` : ''}</button></li>`; };
     app.innerHTML = `<header class="bar"><h1>Robot Road</h1>${know ? `<p class="score"><span><b>${know}</b> commands</span><span><b>${state.typed.toLocaleString('en-US')}</b> letters typed</span><span><b>${n}</b> of 10 parts</span></p>` : ''}<button class="quiet" id="grown">For parents</button></header>
       <section class="home">${stageHTML()}<div class="side">
-        <div class="go">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
+        <div class="go ${fresh ? 'fresh' : ''}">${fresh ? '<p class="hello">A robot is drawn in your notebook. Write programs in Pascal, and part by part he becomes real. With all ten parts he can fly!</p>' : ''}
           ${now ? `<a class="btn" href="${now.href}">${fresh ? 'Start' : 'Next: ' + esc(now.p ? 'project ' + now.p.title : now.name)}</a>` : `<p class="hello">You did it! Ten chapters, ten projects, and the robot is real. He can fly, and you can write Pascal!</p>`}
-          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}</div>
+          ${d ? `<a class="btn line" href="#warm-up">Warm-up: ${d}<span class="unit">&nbsp;${d === 1 ? 'command' : 'commands'}</span></a>` : ''}${n ? `<a class="btn line" href="#big-run">Big Run: ${n}<span class="unit">&nbsp;${n === 1 ? 'stop' : 'stops'}</span></a>` : ''}<a class="btn line" href="#sandbox">Sandbox</a></div>
         <ol class="map" aria-label="Chapters">${CHAPTERS.map(tile).join('')}</ol><div class="ch" id="ch"></div></div></section>`;
     const all = CHAPTERS.length, i = Math.min(n, all - 1), at = Math.min(i, 2); // the stop where he stands and two stops behind him
     onStage(CHAPTERS.slice(i - at, i + 1).map(roadLevel), { mode: 'home', at }).then(ok => { if (ok && n >= all) { const l = stage.levels[at]; stage.put(l.end.x, l.end.z, 0); stage.frameOn('home', at, true); } });
@@ -331,13 +351,14 @@
     o.innerHTML = `<div role="dialog" aria-modal="true" aria-label="For parents">${SHUT}<h2>For parents</h2>
       <p>Every program is typed by hand: pasting is switched off. Each command comes back in the warm-up after 1, 3, 7 and 16 days.</p>
       <p>All ten chapters are real Pascal. After the last one your child can go on in Free Pascal or Lazarus on a computer: everything works there too, only the robot and his commands live here.</p>
+      <p>In the sandbox nobody gives tasks. Your child builds a desk for the robot and writes any program.</p>
       <p>Lessons open one by one. To look at all of them now, open them here, on this device. Inside a lesson the three steps still open one after another.</p>
       <button class="btn line" id="all">${openAll ? 'Open lessons one by one' : 'Open all lessons'}</button>
-      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins.</p><button class="quiet" id="reset">Start over</button></div>`;
+      <p id="saved"></p><p>If you tried the lessons yourself, start over before your child begins. The desks of the sandbox stay.</p><button class="quiet" id="reset">Start over</button></div>`;
     app.append(o); saved(); const shut = () => { o.remove(); $('#grown')?.focus(); }; o.querySelector('.shut').focus();
     o.onclick = e => { if (e.target === o || e.target.closest('.shut')) shut(); }; o.onkeydown = e => { if (e.key === 'Escape') shut(); };
     $('#all').onclick = () => { openAll = !openAll; write(ALL, openAll); home(); grown(); $('#all').focus(); };
-    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1 }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
+    $('#reset').onclick = e => { const b = e.target; if (b.dataset.sure) { state = clean({ epoch: state.epoch + 1, desks: state.desks, disk: Object.fromEntries(Object.entries(state.disk).filter(([k]) => mine(k))) }); save(); home(); return; } b.dataset.sure = 1; b.textContent = 'Delete all programs and parts? Press again'; };
   }
 
   // ---------- lesson and project ----------
@@ -404,7 +425,6 @@
     };
     $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Undo'; } };
 
-    const failed = (title, text, lineN) => { ed.mark(lineN); note('err', `${title ? `<b>${title}</b>` : ''}<p>${tell(text)}</p>`); };
     // First the robot finishes his dance, then the page speaks. False: the child is already somewhere else
     const dance = async move => { const b = $('#run'); b.disabled = true; await move; b.disabled = false; return $('#run') === b; };
     $('#run').onclick = async () => {
@@ -430,12 +450,11 @@
       if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
       const w = res.world, c = checkContext(Pascal, simulate, r, src, w, me.v), more = extra ? `<small>Line ${extra.line}: ${tell(extra.msg)}</small>` : '';
       const v = p ? p.check(c) : null; if (p) $('#goals').innerHTML = goals(v.goals);
-      if (w.stop) { const T = { eraser: ['Bump!', 'There is an eraser on the road.'], brick: ['Bump!', 'He drove into the wall.'], red: ['Red light!', 'Red means stop. He must wait until it is green.'], edge: ['Stop!', 'The road ends here.'], gate: ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.'], ink: ['Splash!', 'The robot fell into the ink.'] }[w.stop]; failed(T[0], w.stop === 'gate' && v?.tip || T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
+      if (w.stop) { const T = STOPS[w.stop] || ['The gate is closed.', there.secret ? 'It opens for the right message.' : 'First the robot asks your name and your age and says both.']; failed(T[0], w.stop === 'gate' && v?.tip || T[1] + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
       const t = p ? v.tip || (w.atGoal ? null : `Not at the end of the road yet.`) : judge(r, c); me.next = c.worst;
       if (t || (p && !v.goals.every(Boolean))) { if (!await dance(stage.no())) return; const help = ++me.fails === 3 && !h ? hint() : ''; note('', `<p>${tell(t || 'Almost there. Look at the list.')}</p>${help}${more}`); return; }
       if (p) won(v, src, w); else { if (r.disk) keepFiles(w.files); if (r.keep) keepFiles({ [r.keep + '.pas']: src }); passed(more); }
     };
-    const idle = () => { const b = $('#run'); if (!b) return; b.textContent = 'Run'; b.classList.remove('stop'); ed.lock(false); ed.at(0); $('#ask').hidden = true; $('#keys').hidden = true; };
 
     async function passed(more) {
       const party = stage.cheer(), repeat = r.kind === 'memory' && me.peeked && !me.again, last = i === l.rounds.length - 1, was = done(s.id);
@@ -519,12 +538,123 @@
     $('#again').onclick = bigRun;
   }
 
+  // ---------- sandbox: the child builds a desk and writes any program ----------
+  const DESK_KEY = 'robot-road-desk', deskIds = () => Object.keys(state.desks).filter(id => !state.desks[id].gone).sort((a, b) => state.desks[a].n - state.desks[b].n || (a < b ? -1 : 1));
+  const toolSVG = t => `<svg viewBox="${t.id === 'light' ? '-6 -13 72 76' : '-6 -6 72 72'}" aria-hidden="true">${'SFoL<#.'.includes(t.c) ? tileSVG(0, 0) : ''}${t.id === 'robot' ? headSVG(0, 0) : t.id === 'away' ? '<rect x="5" y="5" width="50" height="50" rx="9" fill="#fff" stroke="var(--pen)" stroke-width="3" stroke-dasharray="7 6"/><path d="M20 20L40 40M40 20L20 40" stroke="var(--red)" stroke-width="6" stroke-linecap="round"/>' : squareSVG(t.c, 0, 0, { small: true, now: 'red', on: true })}</svg>`;
+  let tool = TOOLS[1], idea = 0;
+  function sandbox() {
+    leave('sandbox'); const ids = deskIds(), last = read(DESK_KEY), old = ids.includes(last) ? last : ids[ids.length - 1];
+    openDesk(old, old ? state.desks[old] : { ...NEW_DESKS[0].make(), c: '', n: 1 }, 'program');
+  }
+  const newId = () => 'd' + Date.now().toString(36), newNumber = () => { const used = deskIds().map(id => state.desks[id].n); let n = 1; while (used.includes(n)) n++; return n; };
+  function openDesk(id, k, mode) {
+    leave('sandbox'); const hello = !id; id = id || newId(); write(DESK_KEY, id); let back = [], brush = null, first = null, before = null, was = ''; // back: for Undo
+    app.innerHTML = `<header class="bar"><a class="back" href="#robot" aria-label="Back to the road">${BACK}<span>Road</span></a><h1 tabindex="-1"></h1><ol class="tabs" id="tabs"></ol><button class="quiet" id="desks">My desks</button></header>
+      <article class="lesson sandbox"><section class="work" id="work"></section>${stageHTML()}</article>`;
+    const keep = more => { k = { ...k, ...more, t: Date.now() }; state.desks = { ...state.desks, [id]: k }; save(); }, title = () => { $('h1').textContent = deskName(k, k.n); }, source = () => { const { boxes } = myDisk(); return [k.c, ...Object.keys(boxes).filter(b => new RegExp(`\\buses\\b[^;]*\\b${b}\\b`, 'i').test(k.c)).map(b => boxes[b])].join('\n'); };
+    const show = glide => { const whole = mode === 'build', l = deskLevel(k, { src: source(), files: myDisk().files, whole }); was = JSON.stringify(deskNeeds(k, source())); return onStage([l], { mode: whole ? 'build' : l.map.join('').length === 1 && !l.screen && !l.book && !l.signal ? 'robot' : 'road', glide }); };
+    title(); $('h1').focus({ preventScroll: true }); $('#desks').onclick = () => desksSheet(id, k);
+    sandbox.wake = () => { if (state.desks[id] ? state.desks[id].gone : deskIds().length) sandbox(); }; // the desks of another device have come
+
+    const go = (to, glide) => {
+      stopRun(); mode = to; app.classList.remove('running'); app.classList.toggle('building', to === 'build'); $('#log').textContent = ''; note(); if (stage) { stage.hand = null; stage.point(null); } $('#words')?.remove();
+      $('#tabs').innerHTML = [['program', 'Program'], ['build', 'Build']].map(([m, name]) => m === to ? `<li class="on"><span aria-current="step">${name}</span></li>` : `<li class="next"><button>${name}</button></li>`).join('');
+      $('#tabs button').onclick = () => go(to === 'build' ? 'program' : 'build', true);
+      const host = $('#stage'), tab = to === 'build'; host.onkeydown = null; for (const [name, v] of [['tabindex', 0], ['role', 'application'], ['aria-label', 'The desk. The arrow keys move, Enter puts a thing.']]) if (tab) host.setAttribute(name, v); else host.removeAttribute(name); if (to === 'build') build(); else program(); show(glide).then(ok => { if (ok && to === 'build') handOn(); });
+    };
+
+    // ----- the program -----
+    function program() {
+      $('#work').innerHTML = `<div class="ed" id="ed"></div><div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="book">Words</button><button class="btn line" id="idea">Idea</button><button class="quiet" id="clear">Clear</button></div>`;
+      const count = () => { const n = k.c.split('\n').length; if (n !== need.code) { need.code = n; fit(); } }; Object.assign(need, { sample: 0, code: 0, wide: 30, look: true });
+      ed = editor($('#ed'), k.c, v => { if (v.length > 20000) toast('This program is very long. The end of it is not saved.'); keep({ c: v.slice(0, 20000) }); title(); count(); if (!run && JSON.stringify(deskNeeds(k, source())) !== was) show(true); }, () => $('#run').click()); count(); // the word pixel: the big screen comes at once
+      $('#book').onclick = wordsPage; $('#idea').onclick = () => {
+        const far = openAll ? 10 : Math.max(1, current()?.ch.n || 10), list = IDEAS.filter(([n]) => n <= far).reverse(), t = list[idea++ % list.length][1]; note('hint', `<b>Idea</b><p>${md(t)}</p>`);
+      };
+      $('#clear').onclick = e => { const b = e.target; if (b.dataset.old !== undefined) { ed.set(b.dataset.old); delete b.dataset.old; b.textContent = 'Clear'; } else if (ed.value) { b.dataset.old = ed.value; ed.set(''); ed.focus(); b.textContent = 'Undo'; } };
+      $('#run').onclick = play; if (!TOUCH.matches) ed.focus();
+    }
+    async function play() {
+      if (run) { stopRun(); idle(); note('', '<p>You stopped the program.</p>'); return; }
+      const src = ed.value, btn = $('#run'); ed.mark(0); note(); $('#words')?.remove(); $('#log').textContent = ''; app.classList.add('running'); if (fingers) { document.activeElement?.blur(); fingers = false; } fit();
+      const { boxes, files } = myDisk(); let it; try { it = Pascal.compile(src, { units: boxes }); } catch (x) { failed(`Bug in line ${x.line}`, x.message, x.line); stage?.no(); return; }
+      if (it.unit) { keepMine({ [it.unit.toLowerCase() + '.pas']: src }); stage?.cheer(); note('win', `<b>Your toolbox ${esc(it.unit)} is ready</b><p>Every program on your desks can use it: <code>uses ${esc(it.unit)};</code></p>`); return; }
+      if (document.activeElement?.id === 'code') document.activeElement.blur();
+      const my = run = { over: false }; btn.textContent = 'Stop'; btn.classList.add('stop'); ed.lock(true);
+      if (!await show() || my.over) return; await stage.wait(250);
+      const level = { ...stage.levels[0], units: boxes, files }, pad = keyPad(my, src, false, true); let seen = 0;
+      const line = (n, now) => { const t = performance.now(); if (now || t - seen > 30) { seen = t; ed.at(n); } }, res = await perform(src, level, my, { answer: askChild(my), key: w => pad.next(w), pressed: () => pad.pressed(), line, free: true }); pad.end(); keepMine(res.world.files);
+      if (my.over || run !== my) return; run = null; idle(); const w = res.world;
+      if (res.error) { failed(res.error.line ? `Bug in line ${res.error.line}` : 'Stop!', res.error.message, res.error.line); stage.no(); return; }
+      if (w.stop) { const [head, text] = STOPS[w.stop]; failed(head, text + (res.line ? ` Look at line ${res.line}.` : ''), res.line); return; }
+      if (!res.did) note('', '<p>The program is over, but he had nothing to do.</p>'); else if (w.goal && w.atGoal && w.steps && !w.pins.size) stage.cheer(); else stage.nudge();
+    }
+    // The dictionary lies over the robot, so that the child can look and type
+    function wordsPage() {
+      if ($('#words')) { $('#words').remove(); return; } const o = document.createElement('section'); o.id = 'words'; o.className = 'words'; o.setAttribute('aria-label', 'Words'); const known = new Set(ROBOT_WORDS.map(w => w[0]));
+      const list = all => `<dl>${all.map(([code, what]) => `<div><dt>${paint(code)}</dt><dd>${esc(what)}</dd></div>`).join('')}</dl>`, group = (name, all, open) => all.length ? `<details ${open ? 'open' : ''}><summary>${esc(name)}</summary>${list(all)}</details>` : '';
+      const mine = Object.entries(myDisk().boxes).map(([name, src]) => [`uses ${(src.match(/unit\s+(\w+)/i) || [])[1] || name};`, [...src.split(/\bimplementation\b/i)[0].matchAll(/\b(?:procedure|function)\s+([^;]+);/gi)].map(m => m[1].replace(/\s+/g, ' ')).join(', ') || 'Your toolbox']); // what is in the toolboxes of the child
+      o.innerHTML = `${SHUT}<h2>Words</h2>${group('My toolboxes', mine, true)}${group('The robot', ROBOT_WORDS, true)}${CHAPTERS.map(ch => group(ch.title, ch.lessons.flatMap(l => l.cards).map(c => [CARDS[c][1], CARDS[c][0]]).filter(w => !known.has(w[0])))).join('')}`;
+      $('.sandbox').append(o); o.querySelector('.shut').onclick = () => { o.remove(); $('#book')?.focus(); }; o.onkeydown = e => { if (e.key === 'Escape') { o.remove(); $('#book')?.focus(); } }; o.querySelector('.shut').focus({ preventScroll: true });
+    }
+
+    // ----- the desk -----
+    function build() {
+      $('#work').innerHTML = `<div class="tools" id="tools" role="radiogroup" aria-label="What to put on the desk">${TOOLS.map(t => `<button role="radio" data-id="${t.id}">${toolSVG(t)}<b>${t.name}</b></button>`).join('')}</div><p class="about" id="about"></p><div class="acts"><button class="btn" id="run">Run</button><button class="btn line" id="undo">Undo</button><button class="btn line" id="empty">Empty desk</button></div>`;
+      const pick = t => { tool = t; for (const b of document.querySelectorAll('#tools button')) b.setAttribute('aria-checked', b.dataset.id === t.id); about(t.tip); }; pick(tool); undoable(); need.code = 0; fit();
+      $('#tools').onclick = e => { const b = e.target.closest('button'); if (b) { pick(TOOLS.find(t => t.id === b.dataset.id)); Sound.play('key'); } };
+      $('#undo').onclick = () => { const b = back.pop(); if (b) { change(b.m, b.d); Sound.play('page'); } undoable(); };
+      $('#empty').onclick = () => { const m = k.m.map(r => r.replace(/[^S]/g, ' ')); if (m.join() === k.m.join()) return; back.push({ m: k.m, d: k.d }); change(m, k.d); Sound.play('page'); undoable(); };
+      $('#run').onclick = () => { go('program', true); $('#run').click(); };
+    }
+    const about = tip => { $('#about').innerHTML = `<b>${tool.name}.</b> ${md(tip)}`; }, undoable = () => { $('#undo').disabled = !back.length; }, change = (m, d) => { if (m === k.m && d === k.d) return false; keep({ m, d }); stage.change(m, d); return true; };
+    // The finger, or the arrow keys, on the squares
+    function handOn() {
+      const put = ({ x, z }) => { if (change(putOn(k.m, x, z, brush), k.d)) { Sound.play(brush === ' ' ? 'empty' : 'dot', x + 7 - z); if (wordHere(brush)) about(wordHere(brush)); } }, same = c => tool.c === ' ' ? c !== 'S' : tool.c === '<' ? '<>'.includes(c) : tool.c === '1' ? c > '0' && c < '7' : c === tool.c;
+      const hand = stage.hand = {
+        holds: same,
+        down(q) {
+          brush = first = null; before = { m: k.m, d: k.d }; if (!q) return; const c = k.m[q.z][q.x], onRoad = tool.c === '.' && 'oFL<>#'.includes(c);
+          if (tool.c === 'S') { if (c === 'S') { change(k.m, 'ESWN'['ESWN'.indexOf(k.d) + 1] || 'E'); Sound.play('turn', 1); } else { change(putOn(k.m, q.x, q.z, 'S'), k.d); Sound.play('hop'); } return; }
+          // A line may begin on the robot or on a thing: only a tap changes that square
+          brush = tool.c !== ' ' && same(c) ? c : tool.c; if (c === 'S' || onRoad || tool.c !== ' ' && same(c)) first = { ...q, c }; else put(q);
+        },
+        move(q) { if (first && (q.x !== first.x || q.z !== first.z)) first = null; if (brush !== null && !first && !(brush === '.' && 'oFL<>#'.includes(k.m[q.z][q.x]))) put(q); }, // a road goes under the pins and the flag
+        up() { if (first && first.c === 'S') toast('The robot stands here. Take the tool Robot and put him on another square.'); else if (first) { brush = afterTap(first.c, tool.c); put(first); } brush = first = null; if (before && (before.m !== k.m || before.d !== k.d)) { back = [...back.slice(-59), before]; undoable(); } before = null; },
+      };
+      const host = $('#stage'); let at = null; host.onkeydown = e => {
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], s = stage.here.start; if (!way && e.key !== 'Enter' && e.key !== ' ' || e.target !== host) return; e.preventDefault();
+        at = at || s; if (way) at = stage.square(at.x + way[0], at.z + way[1]) || at; else { hand.down(at); hand.up(); } stage.point(at);
+      }; host.onblur = () => { at = null; stage?.point(null); };
+    }
+    go(mode);
+    if (hello) note('', '<b>Your own desk</b><p>Build a road, then write any program. All words work here, and nobody gives you tasks.</p>');
+  }
+  // All desks: open one, make a new one, copy or delete one
+  function desksSheet(now, shown) {
+    const o = document.createElement('div'); o.className = 'over'; o.id = 'over'; const all = deskIds().map(id => [id, state.desks[id]]); if (!all.some(([id]) => id === now)) all.push([now, shown]);
+    o.innerHTML = `<div class="wide" role="dialog" aria-modal="true" aria-label="My desks">${SHUT}<h2>My desks</h2><ol class="desks">${all.map(([id, k]) => `<li class="${id === now ? 'on' : ''}" data-id="${id}"><button class="open">${deskSVG(k.m, DIRS[k.d], k.s)}<b>${esc(deskName(k, k.n))}</b></button><div><button class="quiet copy">Copy</button><button class="quiet gone">Delete</button></div></li>`).join('')}</ol>
+      <h2>New desk</h2><ol class="desks new">${NEW_DESKS.map(t => { const m = t.make(Math.random); return `<li data-new="${t.id}"><button class="open">${deskSVG(m.m, DIRS[m.d], m.s)}<b>${t.name}</b></button></li>`; }).join('')}</ol></div>`;
+    app.append(o); const shut = () => { o.remove(); $('#desks')?.focus(); }; o.querySelector('.shut').focus({ preventScroll: true }); o.onkeydown = e => { if (e.key === 'Escape') shut(); };
+    const make = k => { if (deskIds().length >= 30) { toast('You have 30 desks. Delete an old one first.'); return; } const id = newId(), n = newNumber(); state.desks = { ...state.desks, [id]: { ...k, n, t: Date.now() } }; save(); openDesk(id, state.desks[id], k.m.join('').trim() === 'S' && !k.s ? 'build' : 'program'); };
+    o.onclick = e => {
+      if (e.target === o || e.target.closest('.shut')) { shut(); return; } const li = e.target.closest('li'), b = e.target.closest('button'); if (!li || !b) return;
+      if (li.dataset.new) { make({ ...NEW_DESKS.find(t => t.id === li.dataset.new).make(Math.random), c: '' }); return; }
+      const id = li.dataset.id, k = state.desks[id] || shown;
+      if (b.matches('.open')) { if (id === now) shut(); else openDesk(id, k, 'program'); return; }
+      if (b.matches('.copy')) { make(k); return; }
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really?'; return; }
+      state.desks = { ...state.desks, [id]: { gone: 1, t: Date.now() } }; save(); if (id === now) { sandbox(); desksSheet(read(DESK_KEY), state.desks[read(DESK_KEY)] || { ...NEW_DESKS[0].make(), c: '', n: 1 }); } else { o.remove(); desksSheet(now, shown); }
+    };
+  }
+
   // ---------- where to go ----------
   function route() {
     const h = location.hash, m = h.match(/^#(lesson|project)-(\d+)(?:-(\d+))?$/), s = m && STEPS.find(x => x.id === (m[1] === 'project' ? `${m[2]}-p` : `${m[2]}-${m[3]}`));
     if (s && unlocked(s)) { lesson(s); return; }
     if (h === '#warm-up') { warmUp(); return; }
     if (h === '#big-run') { bigRun(); return; }
+    if (h === '#sandbox') { sandbox(); return; }
     if (s) try { history.replaceState(null, '', '#robot'); } catch { /* the lesson is still closed: stay on the road */ }
     home();
   }

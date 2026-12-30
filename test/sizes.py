@@ -48,6 +48,11 @@ with sync_playwright() as p:
         pg.goto(URL + '#lesson-9-4'); pg.wait_for_function("document.querySelector('h1').textContent === 'Which Key?'"); pg.fill('#code', BY['9-4']['sample']); blur(); pg.click('#run'); pg.wait_for_selector('#keys:not([hidden])', timeout=20000); look('keys', 500); pg.keyboard.press('q'); pg.wait_for_selector('.res', timeout=20000)
         pg.goto(URL + '#lesson-9-1'); pg.wait_for_function("document.querySelector('h1').textContent === 'Dots of Light'"); look('screen', 500)
         pg.goto(URL + '#project-10'); pg.wait_for_selector('#page'); look('story10', 500); pg.click('#page .btn'); pg.fill('#code', BY['10-p']['code']); blur(); look('project10')
+        pg.goto('about:blank'); pg.goto(URL + '#sandbox'); pg.wait_for_selector('.stage.on', timeout=20000); look('sandbox', 700); pg.click('.res .shut'); pg.click('#tabs button'); look('build', 700)
+        for t in ('robot', 'thing', 'arrow'): pg.click(f'[data-id={t}]'); look('tool-' + t, 60) # the longest texts about the tools
+        pg.click('#tabs button'); pg.fill('#code', BY['9-p']['code']); blur(); look('free'); pg.click('#idea'); look('idea'); pg.click('.res .shut'); pg.click('#book'); look('words'); pg.click('#words .shut'); pg.click('#run'); pg.wait_for_selector('#keys:not([hidden])', timeout=20000); look('free-keys', 600); pg.click('#run')
+        for t in ('field', 'maze', 'screen', 'empty'): pg.click('#desks'); pg.click(f'[data-new={t}]'); pg.wait_for_timeout(300)
+        look('empty', 500); pg.click('#desks'); look('desks')
         pg.close(); pg, e = fresh(state(len(IDS), False)); errs += e; look('all-done', 900)
         if errs: print('  errors:', errs); total += len(errs)
         ctx.close()
